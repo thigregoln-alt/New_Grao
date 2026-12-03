@@ -2095,3 +2095,85 @@ body[data-gdm-page="/contacto"] .section--tight{padding-bottom:clamp(32px,4vw,48
 /* Uma foto (<img>) ou a ilustração ocupam o espaço todo */
 .sobre-foto > img,.sobre-foto > svg{display:block;width:100%;height:100%;object-fit:cover}
 
+
+/* =========================================================================
+   Correções de UX — dezembro 2026
+   Quase tudo é só para o telemóvel (até 767px): o computador fica como estava.
+   ========================================================================= */
+
+/* Menu do telemóvel por cima de tudo o que está na página (a caixa de
+   pesquisa/ordenar da Loja tem z-index 1000 e tapava o menu). Continua por
+   baixo da pesquisa (1250) e da gaveta do carrinho (2000). */
+.mobile-nav{z-index:1100}
+
+/* A imagem do cartão também é um link (abre o produto/categoria) */
+.product-card__media-link{display:block;color:inherit}
+.category-grid .product-card__media-link{flex:1;display:flex;flex-direction:column}
+
+/* Notificação com botão (ex.: "Ver carrinho" depois de adicionar) */
+.toast .toast__acao{
+  width:auto!important;height:auto!important;
+  margin-left:auto;padding:7px 14px;
+  border-radius:999px;
+  background:var(--gold-500);color:#1c1108;
+  font-weight:700;font-size:13px;white-space:nowrap;opacity:1;
+}
+.toast .toast__acao:hover{background:var(--gold-300);color:#1c1108;transform:none}
+.toast .toast__acao + button{margin-left:8px}
+
+/* Contacto: botão do WhatsApp no topo (canal principal) */
+.contact-v5__hero-cta{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.contact-v5__hero-cta .btn{min-height:52px;padding-inline:26px}
+.contact-v5__hero-cta p{font-size:13px!important}
+
+@media (max-width:767px){
+
+  /* ---- Início: hero sem o logótipo grande (já está no cabeçalho) ---- */
+  .hero{height:auto;min-height:0;padding-block:56px 60px}
+  .hero__logo{display:none}
+
+  /* ---- Início: as 4 vantagens mais juntas, com o número antes do texto ---- */
+  .benefit{padding:16px 0 18px}
+  .benefit::after{order:-1;margin-bottom:10px}
+  .benefit p{max-width:none}
+
+  /* ---- Início: categorias em 2 colunas, cartões baixos e sem botão
+          (o cartão inteiro abre a categoria) ---- */
+  .category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+  .category-grid .product-card,
+  .category-grid .product-card:first-child{grid-column:auto;grid-row:auto}
+  .category-grid .product-card:first-child{grid-column:1 / -1}
+  .category-grid .product-card__media,
+  .category-grid .product-card:first-child .product-card__media{min-height:112px}
+  .category-grid .product-card__body{padding:12px 14px 14px}
+  .category-grid .product-card__cat{display:none}
+  .category-grid .product-card__title{font-size:15px!important;line-height:1.25}
+  .category-grid .product-card__footer{display:none}
+  .category-grid .product-card__media img{object-position:50% 42%}
+
+  /* ---- Loja, destaques e "também vai gostar": 2 produtos por linha,
+          sem o botão "Ver produto" (a imagem e o nome abrem o produto) ---- */
+  .grid-auto{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .grid-auto .product-card__media{aspect-ratio:1/1}
+  .grid-auto .product-card__body{padding:12px 12px 14px}
+  .grid-auto .product-card__cat{font-size:10px;letter-spacing:.12em}
+  .grid-auto .product-card__cat::after{display:none}
+  .grid-auto .product-card__title{font-size:14px!important;line-height:1.3}
+  .grid-auto .product-card__price{font-size:14px}
+  .grid-auto .product-card__footer{display:none}
+  .grid-auto .product-card__fav{width:34px;height:34px;top:8px;right:8px}
+
+  /* ---- Produto: preço e "Adicionar" mais acima ---- */
+  .breadcrumb{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  .breadcrumb > span:nth-last-of-type(2),
+  .breadcrumb > span[aria-current]{display:none}
+  .product-gallery__main{aspect-ratio:4/3}
+  .product-gallery__thumbs{display:none}
+  /* espaço para a barra fixa do fundo não tapar o rodapé */
+  body[data-gdm-page="produto"]{padding-bottom:72px}
+  /* a notificação aparece por cima da barra fixa */
+  body:has(.sticky-buy:not([hidden])) .toast-region{bottom:84px}
+
+  /* ---- Rodapé: sem a fotografia das flores ---- */
+  .footer-visual{display:none}
+}

@@ -137,12 +137,14 @@
     if (qty && minus && plus && add && !add.dataset.gdmHydrated) {
       minus.addEventListener('click',function(){qty.value=Math.max(1,(parseInt(qty.value,10)||1)-1)});
       plus.addEventListener('click',function(){qty.value=Math.min(product.stock,(parseInt(qty.value,10)||1)+1)});
-      add.addEventListener('click',function(){ var q=Math.max(1,Math.min(product.stock,parseInt(qty.value,10)||1)); GDM.cart.addItem(product.id,q); if(GDM.components.toast) GDM.components.toast.show('Artigo adicionado ao carrinho.','success'); });
+      add.addEventListener('click',function(){ var q=Math.max(1,Math.min(product.stock,parseInt(qty.value,10)||1)); GDM.cart.addItem(product.id,q); if(GDM.components.toast) GDM.components.toast.show('Artigo adicionado ao carrinho.','success',{ label: 'Ver carrinho', onClick: function(){ GDM.components.cartDrawer.open(); } }); });
       add.dataset.gdmHydrated='1';
     }
-    /* Telemóvel: barra fixa no fundo com "Adicionar ao carrinho" quando o
-       botão principal já ficou para trás no scroll (padrão Apple/Shopify).
-       Fica dentro do <main>, por isso também fica inerte com o drawer aberto. */
+    /* Telemóvel: barra fixa no fundo com o preço e "Adicionar ao carrinho"
+       sempre que o botão principal não está à vista — antes de lá chegar
+       (está por baixo da imagem) e depois de passar por ele. O CSS esconde-a
+       a partir de 768px. Fica dentro do <main>, por isso também fica inerte
+       com o drawer aberto. */
     var app = document.getElementById('app');
     if (add && app && 'IntersectionObserver' in window && !document.querySelector('.sticky-buy')) {
       var bar = GDM.security.el('div', { class: 'sticky-buy', hidden: true }, [
@@ -155,7 +157,7 @@
       app.appendChild(bar);
       new IntersectionObserver(function(entries){
         var e = entries[0];
-        bar.hidden = e.isIntersecting || e.boundingClientRect.top > 0;
+        bar.hidden = e.isIntersecting;
       }).observe(add);
     }
     var fav = Array.prototype.find.call(document.querySelectorAll('.product-info .btn'), function(b){ return b.textContent.indexOf('Guardar nos favoritos')!==-1 || b.textContent.indexOf('Remover dos favoritos')!==-1; });

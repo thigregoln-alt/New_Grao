@@ -14,7 +14,10 @@
     root.appendChild(region);
   }
 
-  function show(message, type) {
+  /* acao (opcional): { label, onClick } — um botão dentro da notificação,
+     ex.: "Ver carrinho". Com botão, a notificação fica mais tempo no ecrã
+     para dar tempo de carregar. */
+  function show(message, type, acao) {
     if (!region) return;
     type = type || 'info';
     const toast = el('div', { class: 'toast toast--' + type });
@@ -28,9 +31,14 @@
     }
     closeBtn.addEventListener('click', dismiss);
     toast.appendChild(p);
+    if (acao) {
+      const acaoBtn = el('button', { class: 'toast__acao', type: 'button', text: acao.label });
+      acaoBtn.addEventListener('click', function () { dismiss(); acao.onClick(); });
+      toast.appendChild(acaoBtn);
+    }
     toast.appendChild(closeBtn);
     region.appendChild(toast);
-    setTimeout(dismiss, 1500);
+    setTimeout(dismiss, acao ? 4000 : 1500);
   }
 
   GDM.components.toast = { mount: mount, show: show };

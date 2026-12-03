@@ -106,7 +106,7 @@
     const gid = M.uid('artBg');
     const patId = M.uid('grain');
     const iconMarkup = (CATEGORY_ICONS[product.category] || CATEGORY_ICONS.biblias)('#e6c583');
-    const label = GDM.security.escapeHTML(product.categoryLabel || '');
+    // sem o nome da categoria dentro da imagem: o cartão já o mostra por baixo
     return (
       '<svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + GDM.security.escapeHTML(product.name) + ' — pré-visualização ilustrada" preserveAspectRatio="xMidYMid slice">' +
         '<defs>' +
@@ -126,10 +126,6 @@
         '<circle cx="200" cy="215" r="118" fill="#241a12" opacity="0.18"/>' +
         '<circle cx="200" cy="210" r="112" fill="none" stroke="#e6c583" stroke-width="1.4" stroke-opacity="0.55"/>' +
         '<g transform="translate(140,150)">' + '<svg viewBox="0 0 120 120" width="120" height="120">' + iconMarkup + '</svg>' + '</g>' +
-        '<g transform="translate(200,392)">' +
-          '<rect x="-92" y="-20" width="184" height="40" rx="20" fill="#1c1108" opacity="0.35"/>' +
-          '<text x="0" y="6" text-anchor="middle" font-family="Georgia, \'Palatino Linotype\', serif" font-size="16" letter-spacing="1" fill="#f0dbac">' + label + '</text>' +
-        '</g>' +
       '</svg>'
     );
   }

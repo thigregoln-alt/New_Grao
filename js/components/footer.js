@@ -155,6 +155,7 @@
         { label: 'Envios & Prazos', hash: '/envios' },
         { label: 'Trocas & Devoluções', hash: '/trocas' },
         { label: 'Perguntas Frequentes', hash: '/faq' },
+        { label: 'Avaliações', hash: '/avaliacoes' },
       ]),
       contactCol(),
     ]);
@@ -168,7 +169,7 @@
 
     const bottom = el('div', { class: 'container footer-bottom' }, [
       el('div', { class: 'footer-bottom__left' }, [
-        el('p', { 'data-footer-year': '', text: '© ' + new Date().getFullYear() + ' Grão de Mostarda Personalizados.' }),
+        el('p', { 'data-footer-year': '', text: '© ' + new Date().getFullYear() + ' Atelier Grão de Mostarda.' }),
       ]),
       el('div', { class: 'footer-bottom__right' }, [
         el('p', { class: 'footer-legal-links' }, [

@@ -32,7 +32,7 @@
     const messageField = GDM.formHelpers.field({ id: 'ct-message', label: 'Mensagem', as: 'textarea', required: true, maxLength: 600 });
     const status = el('p', { role: 'status', class: 'newsletter-status' });
 
-    const submitBtn = el('button', { class: 'btn btn--primary', type: 'submit', text: 'Enviar mensagem' });
+    const submitBtn = el('button', { class: 'btn btn--outline', type: 'submit', text: 'Enviar mensagem' });
     const micro = el('p', { class: 'contact-v5__microcopy', text: 'A mensagem abre o seu programa de e-mail já preenchido.' });
     const form = el('form', { class: 'stack', novalidate: true }, [
       el('div', { class: 'contact-v5__field-grid' }, [nameField, emailField, el('div', { class: 'contact-v5__field--full' }, [subjectField]), el('div', { class: 'contact-v5__field--full' }, [messageField])]),
@@ -70,12 +70,22 @@
         el('h1', { text: 'Vamos conversar.' }),
         el('p', { text: 'Diga-nos o que precisa, conte-nos a ideia ou envie uma dúvida sobre a sua encomenda. Tratamos cada pedido com atenção de atelier.' }),
       ]),
+      // WhatsApp é o canal principal do ateliê: botão logo no topo; o formulário fica como alternativa por e-mail
+      (function () {
+        const waBtn = el('a', { class: 'btn btn--whatsapp', href: 'https://wa.me/' + B.whatsapp, target: '_blank', rel: 'noopener' });
+        waBtn.innerHTML = GDM.icons.icon('whatsapp');
+        waBtn.appendChild(el('span', { text: 'Falar no WhatsApp' }));
+        return el('div', { class: 'contact-v5__hero-cta' }, [
+          waBtn,
+          el('p', { text: 'A forma mais rápida de falar connosco — normalmente respondemos em menos de 24 horas úteis.' }),
+        ]);
+      })(),
     ]);
 
     const formPanel = el('div', { class: 'contact-v5__form' }, [
       el('div', { class: 'contact-v5__form-head' }, [
         el('div', { class: 'stack', style: 'gap:7px' }, [
-          el('p', { class: 'eyebrow', text: '01 · Mensagem' }),
+          el('p', { class: 'eyebrow', text: 'Ou por e-mail' }),
           el('h2', { text: 'Escreva-nos' }),
         ]),
         el('span', { class: 'contact-v5__form-note', text: 'Campos obrigatórios *' }),

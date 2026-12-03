@@ -20,7 +20,7 @@
     const gid3 = GDM.motifs.uid('seedDrop');
     const gid4 = GDM.motifs.uid('goldRing');
     return (
-      '<svg viewBox="0 0 340 ' + (full ? 190 : 120) + '" role="img" aria-label="Grão de Mostarda Personalizados Cristãos">' +
+      '<svg viewBox="0 0 340 ' + (full ? 190 : 120) + '" role="img" aria-label="Atelier Grão de Mostarda">' +
         '<defs>' +
           '<linearGradient id="' + gid1 + '" x1="0" y1="0" x2="0" y2="1">' +
             '<stop offset="0" stop-color="#f5dfa4"/>' +

@@ -1,4 +1,4 @@
-# Arquitetura — Grão de Mostarda Personalizados
+# Arquitetura — Atelier Grão de Mostarda
 
 Este documento explica, com honestidade, como o site foi construído, o que é
 funcionalidade real (corre inteiramente no browser, sem servidor) e o que

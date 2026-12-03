@@ -142,15 +142,25 @@ function warn(msg) { warnings.push(msg); console.warn('AVISO: ' + msg); }
    Cartão de produto (usado na loja, no destaque da Início e em "também
    vai gostar"): só troca texto/atributos — nunca toca no SVG interno.
    ------------------------------------------------------------------------- */
+
+/* Link à volta da imagem do cartão (a imagem também abre o produto). Fica
+   fora da ordem do Tab e escondido dos leitores de ecrã, porque o título e
+   o botão "Ver produto" já são links para o mesmo sítio. */
+function mediaLink(href, mediaHtml) {
+  return '<a class="product-card__media-link" href="' + href + '" tabindex="-1" aria-hidden="true">' + mediaHtml + '</a>';
+}
 function patchCard(html, cardOpenIdx, product, mediaOpts) {
   const cardEnd = findBlockEnd(html, cardOpenIdx, 'article');
   if (cardEnd === -1) return null;
   let card = html.slice(cardOpenIdx, cardEnd);
+  const href = 'produto-' + product.slug + '.html';
 
+  // a imagem também abre o produto: tira o link antigo (se existir) e volta a pô-lo com o href certo
+  card = card.replace(/<a class="product-card__media-link"[^>]*>(<div class="product-card__media">[\s\S]*?<\/div>)<\/a>/, '$1');
   const mediaStart = card.indexOf('<div class="product-card__media">');
   if (mediaStart !== -1) {
     const mediaEnd = findBlockEnd(card, mediaStart, 'div');
-    card = card.slice(0, mediaStart) + '<div class="product-card__media">' + artImg(product, mediaOpts) + '</div>' + card.slice(mediaEnd);
+    card = card.slice(0, mediaStart) + mediaLink(href, '<div class="product-card__media">' + artImg(product, mediaOpts) + '</div>') + card.slice(mediaEnd);
   }
 
   // vazio no HTML: o selo "Destaque" (mais vistos) é posto pelo JS no browser
@@ -159,7 +169,6 @@ function patchCard(html, cardOpenIdx, product, mediaOpts) {
 
   card = card.replace(/<span class="product-card__cat">[^<]*<\/span>/, '<span class="product-card__cat">' + escText(product.categoryLabel) + '</span>');
 
-  const href = 'produto-' + product.slug + '.html';
   card = card.replace(/<h3 class="product-card__title"><a href="[^"]*">[^<]*<\/a><\/h3>/,
     '<h3 class="product-card__title"><a href="' + href + '">' + escText(product.name) + '</a></h3>');
 
@@ -183,7 +192,7 @@ function patchCard(html, cardOpenIdx, product, mediaOpts) {
 function buildCard(product, opts) {
   opts = opts || {};
   const href = 'produto-' + product.slug + '.html';
-  const media = '<div class="product-card__media">' + artImg(product, opts.media) + '</div>';
+  const media = mediaLink(href, '<div class="product-card__media">' + artImg(product, opts.media) + '</div>');
   const fav = '<button class="product-card__fav" type="button" aria-pressed="false" aria-label="Adicionar aos favoritos">' + GDM.icons.icon('heart') + '</button>';
   const badges = '<div class="product-card__badges"></div>';
   const desc = opts.hero ? '<p class="product-card__desc">' + escText(product.description) + '</p>' : '';
@@ -250,8 +259,8 @@ function shippingDetailsLd(price) {
 function regenerateProductPage(product, existingHtml) {
   let html = existingHtml;
   const name = product.name;
-  const titleText = escText(name) + ' · Grão de Mostarda Personalizados';
-  const titleAttr = escAttr(name) + ' · Grão de Mostarda Personalizados';
+  const titleText = escText(name) + ' · Atelier Grão de Mostarda';
+  const titleAttr = escAttr(name) + ' · Atelier Grão de Mostarda';
   const descFull = escAttr(metaDescriptionRaw(product)).replace(/ /g, '&nbsp;');
   const canonical = SITE_URL + '/produto-' + product.slug + '.html';
 
@@ -347,21 +356,12 @@ function regenerateProductPage(product, existingHtml) {
   html = html.replace(/<a class="btn btn--whatsapp" href="[^"]*"( target="_blank" rel="noopener">[\s\S]*?<span>Perguntar no WhatsApp<\/span><\/a>)/,
     (_m, rest) => '<a class="btn btn--whatsapp" href="' + escAttr('https://wa.me/' + BRAND.whatsapp + '?text=' + encodeURIComponent(askText)) + '"' + rest);
 
-  // Produtos com gravação (products.js → gravacao: true): nota logo abaixo
-  // dos botões a explicar como pedir o texto. Sem campo de texto no site —
-  // a personalização combina-se pelo WhatsApp depois da encomenda.
+  // A gravação (nome, data ou versículo à escolha) saiu do site em 12/2026:
+  // tira a nota antiga "Quer um nome, data ou versículo gravado?" das fichas.
   html = html.replace(/<div class="manual-pay-note product-info__engraving">[\s\S]*?<\/p><\/div>/, '');
-  if (product.gravacao) {
-    const engraveText = 'Olá! Encomendei / quero encomendar «' + product.name + '» e gostava de pedir a gravação: ';
-    const note = '<div class="manual-pay-note product-info__engraving"><span>' + icon('handmade') + '</span><p><strong>Quer um nome, data ou versículo gravado?</strong> Depois de fazer a encomenda, diga-nos o texto pelo ' +
-      '<a href="' + escAttr('https://wa.me/' + BRAND.whatsapp + '?text=' + encodeURIComponent(engraveText)) + '" target="_blank" rel="noopener">WhatsApp</a>' +
-      ' — confirmamos tudo consigo antes de começar a produzir.</p></div>';
-    const actionsStartE = html.indexOf('<div class="product-info__actions">');
-    if (actionsStartE !== -1) {
-      const actionsEndE = findBlockEnd(html, actionsStartE, 'div');
-      html = html.slice(0, actionsEndE) + note + html.slice(actionsEndE);
-    }
-  }
+
+  // prazo igual em todo o site: produção + entrega CTT (ver envios.html)
+  html = html.replace(/<span>Envio em 3-7 dias úteis<\/span>/, '<span>Produção 3–7 dias + envio 3–5 dias úteis</span>');
 
   // "Partilhar no WhatsApp": link discreto por baixo dos botões
   const share = '<p class="product-info__share"><a href="' + escAttr('https://wa.me/?text=' + encodeURIComponent(product.name + ' — ' + canonical)) + '" target="_blank" rel="noopener">' + icon('whatsapp') + '<span>Partilhar no WhatsApp</span></a></p>';
@@ -389,7 +389,7 @@ function regenerateProductPage(product, existingHtml) {
     const reviewsInner = staticReviews ? staticReviews.panel : preservedInner(html, '<div data-gdm-product-reviews="">', 'div');
     const tabs = [
       ['descricao', 'Descrição', '<p>' + escText(product.long) + '</p>'],
-      ['envio', 'Envio &amp; Trocas', '<div class="stack" style="gap:8px"><p>Produção em 3 a 7 dias úteis. Envio pelos CTT, com portes grátis acima de €50.</p><p><a href="envios.html">Ver prazos de envio completos</a></p><p><a href="trocas.html">Ver política de trocas e devoluções</a></p></div>'],
+      ['envio', 'Envio &amp; Trocas', '<div class="stack" style="gap:8px"><p>Produção em 3 a 7 dias úteis + envio pelos CTT em 3 a 5 dias úteis. Portes grátis acima de €50.</p><p><a href="envios.html">Ver prazos de envio completos</a></p><p><a href="trocas.html">Ver política de trocas e devoluções</a></p></div>'],
       ['avaliacoes', 'Avaliações', '<div data-gdm-product-reviews="">' + reviewsInner + '</div>'],
     ];
     const block = '<div class="detail-tabs"><div class="detail-tabs__nav" role="tablist" aria-label="Informação do produto">' +
@@ -702,7 +702,7 @@ function headerHtml(currentFile) {
   const wa = 'https://wa.me/' + BRAND.whatsapp;
   const header =
     '<header class="site-header" id="site-header"><div class="container header-bar">' +
-      '<a href="index.html" class="header-brand" aria-label="Grão de Mostarda Personalizados — Início"><span class="header-brand__logo">' + logoPicture('(max-width: 420px) 64px, 92px', ' alt="" width="666" height="375" loading="eager"') + '</span><span class="header-brand__wordmark"><strong>Grão de Mostarda</strong><span>Personalizados</span></span></a>' +
+      '<a href="index.html" class="header-brand" aria-label="Atelier Grão de Mostarda — Início"><span class="header-brand__logo">' + logoPicture('(max-width: 420px) 64px, 92px', ' alt="" width="666" height="375" loading="eager"') + '</span><span class="header-brand__wordmark"><strong>Grão de Mostarda</strong><span>Atelier</span></span></a>' +
       navListHtml('main-nav', currentFile) +
       '<div class="header-actions">' +
         '<button class="icon-btn" type="button" aria-label="Pesquisar" data-header-action="search">' + icon('search') + '</button>' +
@@ -742,7 +742,7 @@ function footerHtml(currentFile) {
           '<a class="social-row__link social-row__link--mail" href="' + mail + '" aria-label="E-mail">' + icon('mail') + '</a>' +
         '</div></div>' +
       col('Navegação', [['loja.html', 'Loja'], ['projetos.html', 'Projetos'], ['sobre.html', 'Sobre Nós'], ['contacto.html', 'Contacto']]) +
-      col('Ajuda', [['envios.html', 'Envios & Prazos'], ['trocas.html', 'Trocas & Devoluções'], ['faq.html', 'Perguntas Frequentes']]) +
+      col('Ajuda', [['envios.html', 'Envios & Prazos'], ['trocas.html', 'Trocas & Devoluções'], ['faq.html', 'Perguntas Frequentes'], ['avaliacoes.html', 'Avaliações']]) +
       '<div class="footer-col footer-col--contact footer-col--newsletter-bottom"><h4>Contacto</h4><ul>' +
         '<li><a href="' + mail + '">' + escText(BRAND.email) + '</a></li>' +
         '<li><a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a></li>' +
@@ -751,7 +751,7 @@ function footerHtml(currentFile) {
           '<div class="newsletter-pill-wrap"><form class="newsletter-form newsletter-form--pill" novalidate="true"><div class="field"><label for="footer-email" class="sr-only">E-mail</label><input type="email" name="email" id="footer-email" placeholder="o.seu@email.com" aria-label="O seu e-mail" required="true" autocomplete="email"></div><button class="btn-pill-submit" type="submit" aria-label="Subscrever">' + icon('chevronRight') + '</button></form><p class="newsletter-status" role="status"></p><p class="newsletter-privacy">Ao subscrever aceita a <a href="privacidade.html" data-route-link="">Política de Privacidade</a>.</p></div>' +
         '</div>') + '</div>' +
     '</div><button class="footer-visual__top footer-top-btn" type="button" aria-label="Voltar ao topo">↑</button></div>' +
-    '<div class="container footer-bottom"><div class="footer-bottom__left"><p data-footer-year="">© ' + new Date().getFullYear() + ' Grão de Mostarda Personalizados.</p></div>' +
+    '<div class="container footer-bottom"><div class="footer-bottom__left"><p data-footer-year="">© ' + new Date().getFullYear() + ' Atelier Grão de Mostarda.</p></div>' +
       '<div class="footer-bottom__right"><p class="footer-legal-links">' + routeLink('privacidade.html', 'Política de Privacidade', currentFile) + ' · ' + routeLink('termos.html', 'Termos e Condições', currentFile) + '</p>' + (NEWSLETTER_ATIVA ? '<button class="footer-unsub-btn" type="button">Cancelar subscrição da newsletter</button>' : '') + '</div></div>' +
     '</footer>';
 }
@@ -773,7 +773,7 @@ function regenerateHeroLogo(html) {
    endereços inexistentes ao nível da raiz (ex.: /pagina-antiga.html). */
 function buildNotFoundPage() {
   let html = readText(rp('envios.html'));
-  const title = 'Página não encontrada · Grão de Mostarda Personalizados';
+  const title = 'Página não encontrada · Atelier Grão de Mostarda';
   const desc = 'Esta página não existe ou mudou de endereço.';
   html = html.replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
     .replace(/<link rel="canonical" href="[^"]*">\n/, '')
@@ -803,7 +803,7 @@ function buildNotFoundPage() {
    fora do sitemap e com noindex (NOINDEX). */
 function buildContaPage() {
   let html = readText(rp('favoritos.html'));
-  const title = 'A minha conta · Grão de Mostarda Personalizados';
+  const title = 'A minha conta · Atelier Grão de Mostarda';
   const desc = 'Entre ou crie uma conta para guardar o carrinho, os favoritos e a morada em todos os seus dispositivos.';
   html = html.replace(/<title>[^<]*<\/title>/, '<title>' + title + '</title>')
     .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="' + desc + '">')
@@ -876,15 +876,18 @@ function contactMain() {
   const wa = escAttr('https://wa.me/' + BRAND.whatsapp);
   return '<main id="app" tabindex="-1"><section class="section section--tight"><div class="container contact-v5">' +
     '<div class="contact-v5__hero"><div class="stack" style="gap:14px"><p class="eyebrow contact-v5__kicker">Fale connosco</p><h1>Vamos conversar.</h1><p>Diga-nos o que precisa, conte-nos a ideia ou envie uma dúvida sobre a sua encomenda. Tratamos cada pedido com atenção de atelier.</p></div>' +
+      // WhatsApp é o canal principal do ateliê: botão logo no topo; o formulário fica como alternativa por e-mail
+      '<div class="contact-v5__hero-cta"><a class="btn btn--whatsapp" href="' + wa + '" target="_blank" rel="noopener">' + icon('whatsapp') + '<span>Falar no WhatsApp</span></a>' +
+        '<p>A forma mais rápida de falar connosco — normalmente respondemos em menos de 24 horas úteis.</p></div>' +
       '</div>' +
     '<div class="contact-v5__layout">' +
-      '<div class="contact-v5__form"><div class="contact-v5__form-head"><div class="stack" style="gap:7px"><p class="eyebrow">01 · Mensagem</p><h2>Escreva-nos</h2></div><span class="contact-v5__form-note">Campos obrigatórios *</span></div>' +
+      '<div class="contact-v5__form"><div class="contact-v5__form-head"><div class="stack" style="gap:7px"><p class="eyebrow">Ou por e-mail</p><h2>Escreva-nos</h2></div><span class="contact-v5__form-note">Campos obrigatórios *</span></div>' +
         '<form class="stack" novalidate="true"><div class="contact-v5__field-grid">' +
           contactField('ct-name', 'Nome', { autocomplete: 'name' }) +
           contactField('ct-email', 'E-mail', { type: 'email', autocomplete: 'email' }) +
           '<div class="contact-v5__field--full">' + contactField('ct-subject', 'Assunto') + '</div>' +
           '<div class="contact-v5__field--full">' + contactField('ct-message', 'Mensagem', { textarea: true, maxLength: 600 }) + '</div>' +
-        '</div><div class="contact-v5__submit"><button class="btn btn--primary" type="submit">Enviar mensagem</button><p class="contact-v5__microcopy">A mensagem abre o seu programa de e-mail já preenchido.</p></div>' +
+        '</div><div class="contact-v5__submit"><button class="btn btn--outline" type="submit">Enviar mensagem</button><p class="contact-v5__microcopy">A mensagem abre o seu programa de e-mail já preenchido.</p></div>' +
         '<p role="status" class="newsletter-status"></p></form></div>' +
       '<aside class="contact-v5__info"><div class="contact-v5__brand"><span class="contact-v5__brand-logo">' + logoPicture('190px', ' alt="Grão de Mostarda" width="666" height="375" loading="lazy"') + '</span><small>Atendimento personalizado · normalmente em menos de 24 horas úteis</small></div>' +
         '<blockquote class="contact-v5__verse">' + escText('"' + BRAND.verse.slice(0, 108) + '…"') + '<cite>' + escText(BRAND.verseRef) + '</cite></blockquote>' +

@@ -32,7 +32,9 @@
     // o selo "Destaque" é posto depois pelo static-init.js (mais vistos — ver js/state/destaques.js)
     const badges = el('div', { class: 'product-card__badges' });
 
-    const mediaWrap = el('div', { style: 'position:relative' }, [media, favBtn, badges]);
+    // a imagem também abre o produto (fora do Tab: o título e "Ver produto" já são links)
+    const mediaLink = el('a', { class: 'product-card__media-link', href: '#/produto/' + product.slug, tabindex: '-1', 'aria-hidden': 'true' }, [media]);
+    const mediaWrap = el('div', { style: 'position:relative' }, [mediaLink, favBtn, badges]);
 
     const titleLink = el('a', { href: '#/produto/' + product.slug, text: product.name });
     const title = el('h3', { class: 'product-card__title' }, [titleLink]);

@@ -113,14 +113,14 @@
      buildHeader/buildMobileNav só correm como fallback, se uma página não
      a trouxer; em ambos os casos os eventos são ligados por hydrate(). */
   function buildHeader() {
-    const logo = el('a', { href: '#/', class: 'header-brand', 'aria-label': 'Grão de Mostarda Personalizados — Início' });
+    const logo = el('a', { href: '#/', class: 'header-brand', 'aria-label': 'Atelier Grão de Mostarda — Início' });
     const logoImg = document.createElement('span');
     logoImg.className = 'header-brand__logo';
     logoImg.appendChild(GDM.components.logoPicture('(max-width: 420px) 64px, 92px', { alt: '', width: '666', height: '375', loading: 'eager' }));
     logo.appendChild(logoImg);
     logo.appendChild(el('span', { class: 'header-brand__wordmark' }, [
       el('strong', { text: 'Grão de Mostarda' }),
-      el('span', { text: 'Personalizados' }),
+      el('span', { text: 'Atelier' }),
     ]));
 
     const nav = navList('main-nav');

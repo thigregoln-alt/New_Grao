@@ -7,7 +7,7 @@
   'use strict';
 
   const BRAND = {
-    name: 'Grão de Mostarda Personalizados',
+    name: 'Atelier Grão de Mostarda',
     whatsapp: '351925130518',
     whatsappDisplay: '+351 925 130 518',
     email: 'ateliergraodemostarda176@gmail.com',
@@ -21,7 +21,7 @@
     verse: 'Se tiverdes fé do tamanho de um grão de mostarda, direis a esta amoreira: desarraiga-te e planta-te no mar; e ela vos obedecerá.',
     verseRef: 'Lucas 17:6 · Mateus 17:20',
     siteUrl: 'https://graodemostardaegc.com',
-    defaultDescription: 'Ateliê português de produtos personalizados com temática cristã: Bíblias, canecas, t-shirts, decoração, cadernos e mais. Feito à mão, um de cada vez — pagamento combinado por WhatsApp.',
+    defaultDescription: 'Ateliê português de artesanato cristão: Bíblias, canecas, t-shirts, decoração, cadernos e mais. Feito à mão, um de cada vez — pagamento combinado por WhatsApp.',
   };
 
   /* NEWSLETTER — ainda não há serviço de envio (o e-mail ficava só no
@@ -33,11 +33,9 @@
   const NEWSLETTER = { ativa: false };
 
   const SHIPPING_INFO = {
-    intro: 'Preparamos cada encomenda com cuidado antes de a entregarmos aos CTT. Os prazos abaixo começam a contar depois de o pagamento ser confirmado e a produção estar concluída.',
+    intro: 'Depois de o pagamento ser confirmado, a produção demora 3 a 7 dias úteis. A seguir entregamos a encomenda aos CTT, que a levam até si em 3 a 5 dias úteis.',
     methods: [
       { title: 'Envio Normal (CTT)', time: '3 a 5 dias úteis após produção', price: '€4,90 · grátis em encomendas acima de €50' },
-      { title: 'Envio Expresso', time: '1 a 2 dias úteis após produção', price: '€7,90' },
-      { title: 'Levantamento no Ateliê', time: 'Combinado por WhatsApp', price: 'Grátis' },
     ],
     notes: [
       'Encomendas com vários artigos seguem juntas assim que todos estiverem prontos.',
@@ -65,7 +63,7 @@
       { title: 'Produtos mais vistos', text: 'Para mostrarmos o selo "Destaque" nos produtos mais procurados, contamos quantas vezes cada página de produto é aberta. Fica guardado apenas o total de visitas de cada produto por dia, sem nada que identifique quem visitou, e apagado ao fim de 30 dias. Para que a mesma pessoa não conte várias vezes, guardamos durante no máximo 24 horas um código calculado a partir do endereço IP da ligação (o IP em si não é guardado), na mesma base de dados das avaliações (Supabase, Suíça), com base no interesse legítimo do ateliê em saber que produtos interessam mais. Não são usados cookies para isto e, se recusar os não-essenciais no aviso de cookies, as suas visitas não são contadas.' },
       { title: 'Quanto tempo guardamos', text: 'Os dados de encomendas e mensagens de contacto são guardados pelo ateliê pelo tempo necessário para cumprir obrigações legais e fiscais (normalmente até 10 anos, por exigência da lei portuguesa para documentos comerciais). Pode pedir a eliminação de dados que não estejam sujeitos a essa obrigação a qualquer momento.' },
       { title: 'Os seus direitos', text: 'Tem direito a aceder, retificar, apagar ou pedir a portabilidade dos seus dados pessoais, e a opor-se ao seu tratamento, nos termos do RGPD. Para exercer qualquer um destes direitos, contacte-nos pelos dados abaixo.' },
-      { title: 'Responsável pelo tratamento', text: 'Ateliê Grão de Mostarda Personalizados — contacto: ateliergraodemostarda176@gmail.com ou WhatsApp +351 925 130 518. Se não ficar satisfeito com a nossa resposta, pode apresentar reclamação junto da Comissão Nacional de Proteção de Dados (CNPD).' },
+      { title: 'Responsável pelo tratamento', text: 'Atelier Grão de Mostarda — contacto: ateliergraodemostarda176@gmail.com ou WhatsApp +351 925 130 518. Se não ficar satisfeito com a nossa resposta, pode apresentar reclamação junto da Comissão Nacional de Proteção de Dados (CNPD).' },
     ],
   };
 
@@ -92,9 +90,9 @@
   const TERMS = {
     updated: '2026-09-03',
     sections: [
-      { title: 'O que vendemos', text: 'A Grão de Mostarda Personalizados é um ateliê artesanal: cada peça é preparada por encomenda, uma de cada vez, depois de confirmado o pedido. Não temos stock de prateleira nem produção em série.' },
+      { title: 'O que vendemos', text: 'O Atelier Grão de Mostarda é um ateliê artesanal: cada peça é preparada por encomenda, uma de cada vez, depois de confirmado o pedido. Não temos stock de prateleira nem produção em série.' },
       { title: 'Como funciona a encomenda e o pagamento', text: 'O site não processa pagamentos automaticamente. Depois de enviar o pedido a partir do checkout (por WhatsApp ou e-mail), entramos em contacto diretamente consigo para confirmar o valor final e combinar o pagamento (MBWay ou transferência bancária). A produção só começa depois de o pagamento (ou sinal, em encomendas de maior valor) estar confirmado.' },
-      { title: 'Prazos de produção e envio', text: 'A maioria das peças fica pronta em 3 a 7 dias úteis após confirmação do pagamento (reformas de Bíblia podem demorar até 10 dias úteis). O envio é feito pelos CTT, com prazo adicional de 1 a 5 dias úteis consoante o método escolhido — ver detalhes em /envios.' },
+      { title: 'Prazos de produção e envio', text: 'A maioria das peças fica pronta em 3 a 7 dias úteis após confirmação do pagamento (reformas de Bíblia podem demorar até 10 dias úteis). O envio é feito pelos CTT, com prazo adicional de 3 a 5 dias úteis — ver detalhes em /envios.' },
       { title: 'Trocas, devoluções e direito de livre resolução', text: 'Nos termos da legislação portuguesa de defesa do consumidor (que transpõe a Diretiva 2011/83/UE), bens feitos por medida ou claramente personalizados a pedido do cliente não estão abrangidos pelo direito de livre resolução de 14 dias aplicável a encomendas à distância. Para peças com defeito de fabrico ou erro do ateliê, ver a nossa política completa em /trocas.' },
       { title: 'Preços', text: 'Os preços apresentados no site incluem IVA à taxa legal em vigor e estão em euros. O ateliê reserva-se o direito de atualizar preços a qualquer momento, sem efeito retroativo sobre encomendas já confirmadas.' },
       { title: 'Contacto', text: 'Para qualquer dúvida sobre estes termos, contacte-nos por WhatsApp (+351 925 130 518) ou e-mail (ateliergraodemostarda176@gmail.com).' },

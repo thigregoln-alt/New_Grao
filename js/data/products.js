@@ -16,7 +16,7 @@
   }
 
   const CATEGORIES = [
-    { slug: 'biblias', label: 'Bíblias', short: 'Bíblias com capa em pele, gravação e acabamento feitos à mão.' },
+    { slug: 'biblias', label: 'Bíblias', short: 'Bíblias com capa em pele e acabamento feitos à mão.' },
     { slug: 'reforma-de-biblia', label: 'Reforma de Bíblia', short: 'Devolvemos vida a uma Bíblia de família com nova encadernação.' },
     { slug: 'canecas-personalizadas', label: 'Canecas Personalizadas', short: 'Canecas em cerâmica com versículos e frases de fé, feitas à mão.' },
     { slug: 'tshirts-temas-cristaos', label: 'T-shirts Temas Cristãos', short: 'T-shirts com estampados originais de inspiração cristã.' },
@@ -27,44 +27,35 @@
     { slug: 'cadernos-a5', label: 'Cadernos Personalizados A5', short: 'Cadernos de bolso A5 para orações e apontamentos.' },
   ];
 
-  /* gravacao: true (opcional) — a descrição promete nome, data, frase ou
-     versículo à escolha do cliente. A ficha mostra então como pedir a
-     gravação (pelo WhatsApp, depois da encomenda) e a mensagem do checkout
-     lembra de enviar o texto. Não há campo de texto no site: a
-     personalização combina-se sempre por mensagem. */
   const RAW_PRODUCTS = [
     /* ---------------- Bíblias ---------------- */
     {
       id: 'bib-01', slug: 'biblia-capa-couro-gravada', category: 'biblias',
-      name: 'Bíblia Sagrada Capa em Pele Gravada', price: 54.9,
-      description: 'Bíblia Sagrada (Almeida Revista e Atualizada) com capa em pele sintética castanha, nome ou iniciais gravados a relevo e fecho em botão de pressão.',
-      long: 'Cada Bíblia é preparada uma a uma: escolhemos a pele, gravamos o nome à mão com prensa a quente e revemos página a página antes do envio. Fica com identidade própria — para oferecer ou para guardar como herança de família.',
+      name: 'Bíblia Sagrada Capa em Pele', price: 54.9,
+      description: 'Bíblia Sagrada (Almeida Revista e Atualizada) com capa em pele sintética castanha e fecho em botão de pressão.',
+      long: 'Cada Bíblia é preparada uma a uma: escolhemos a pele, fazemos o acabamento à mão e revemos página a página antes do envio. Para oferecer ou para guardar como herança de família.',
       stock: 14, tags: ['mais vendido', 'ideal para batismo'],
-      gravacao: true,
     },
     {
       id: 'bib-02', slug: 'biblia-estudo-mulher-virtuosa', category: 'biblias',
       name: 'Bíblia de Estudo "Mulher Virtuosa"', price: 49.9,
-      description: 'Bíblia de estudo com notas e mapas, capa florida em tecido reforçado e etiqueta com nome bordado.',
-      long: 'Pensada para devocionais diárias: letra grande, referências cruzadas e espaço nas margens para anotações. A etiqueta com o nome é bordada à mão e cosida à capa.',
+      description: 'Bíblia de estudo com notas e mapas, capa florida em tecido reforçado.',
+      long: 'Pensada para devocionais diárias: letra grande, referências cruzadas e espaço nas margens para anotações.',
       stock: 9, tags: ['presente'],
-      gravacao: true,
     },
     {
       id: 'bib-03', slug: 'biblia-infantil-ilustrada', category: 'biblias',
       name: 'Bíblia Infantil Ilustrada', price: 27.9,
-      description: 'Bíblia infantil com ilustrações coloridas, capa dura resistente e nome da criança impresso na capa.',
+      description: 'Bíblia infantil com ilustrações coloridas, capa dura resistente.',
       long: 'As histórias mais conhecidas contadas de forma simples, com ilustrações grandes. Ótima para o primeiro contacto da criança com a Palavra — e para guardar como recordação de batismo ou catequese.',
       stock: 20, tags: ['crianças'],
-      gravacao: true,
     },
     {
       id: 'bib-04', slug: 'biblia-viagem-compacta', category: 'biblias',
       name: 'Bíblia de Viagem Compacta com Estojo', price: 38.9,
-      description: 'Formato de bolso, capa em pele fina e estojo em tecido com cordão, nome gravado no estojo.',
-      long: 'Feita para andar sempre consigo — cabe numa mala pequena ou bolso de casaco. O estojo protege as páginas e pode ser gravado com o mesmo nome da capa.',
+      description: 'Formato de bolso, capa em pele fina e estojo em tecido com cordão.',
+      long: 'Feita para andar sempre consigo — cabe numa mala pequena ou bolso de casaco. O estojo protege as páginas no dia a dia.',
       stock: 11, tags: ['compacta'],
-      gravacao: true,
     },
 
     /* ---------------- Reforma de Bíblia ---------------- */
@@ -94,18 +85,16 @@
     {
       id: 'can-01', slug: 'caneca-grao-mostarda-fe', category: 'canecas-personalizadas',
       name: 'Caneca "Fé do Tamanho de um Grão de Mostarda"', price: 13.9,
-      description: 'Caneca em cerâmica branca 325ml com o versículo de Lucas 17:6 e espaço para nome gravado.',
+      description: 'Caneca em cerâmica branca 325ml com o versículo de Lucas 17:6.',
       long: 'A nossa caneca mais pedida. Estampa cozida a alta temperatura para não desbotar na máquina de lavar loiça — resistente ao uso diário, com o versículo que dá nome ao ateliê.',
       stock: 40, tags: ['mais vendido'],
-      gravacao: true,
     },
     {
       id: 'can-02', slug: 'caneca-casal-devocional', category: 'canecas-personalizadas',
       name: 'Par de Canecas Devocional do Casal', price: 24.9,
-      description: 'Duas canecas a combinar, com nomes do casal e data especial gravados.',
-      long: 'Pensada para noivado, casamento ou aniversário. As duas canecas formam um par visual, com a data e os nomes dispostos para se completarem quando colocadas lado a lado.',
+      description: 'Duas canecas a combinar, pensadas para o casal.',
+      long: 'Pensada para noivado, casamento ou aniversário. As duas canecas formam um par e completam-se quando colocadas lado a lado.',
       stock: 18, tags: ['casal', 'casamento'],
-      gravacao: true,
     },
     {
       id: 'can-03', slug: 'caneca-termica-oracao', category: 'canecas-personalizadas',
@@ -117,10 +106,9 @@
     {
       id: 'can-04', slug: 'caneca-infantil-arca-noe', category: 'canecas-personalizadas',
       name: 'Caneca Infantil "Arca de Noé"', price: 11.9,
-      description: 'Caneca pequena com ilustração colorida da Arca de Noé e nome da criança.',
+      description: 'Caneca pequena com ilustração colorida da Arca de Noé.',
       long: 'Em cerâmica atóxica própria para uso alimentar, com pega larga fácil de segurar por mãos pequenas.',
       stock: 26, tags: ['crianças'],
-      gravacao: true,
     },
 
     /* ---------------- T-shirts Temas Cristãos ---------------- */
@@ -134,10 +122,9 @@
     {
       id: 'tsh-02', slug: 'tshirt-versiculo-costas', category: 'tshirts-temas-cristaos',
       name: 'T-shirt Versículo nas Costas', price: 23.9,
-      description: 'Estampado discreto à frente e versículo à escolha nas costas, em letra manuscrita.',
+      description: 'Estampado discreto à frente e versículo nas costas, em letra manuscrita.',
       long: 'Uma peça pensada para quem gosta de levar a mensagem sem exagero — o essencial à frente, a força do versículo nas costas.',
       stock: 24, tags: ['versículo'],
-      gravacao: true,
     },
     {
       id: 'tsh-03', slug: 'tshirt-infantil-pequeno-david', category: 'tshirts-temas-cristaos',
@@ -172,10 +159,9 @@
     {
       id: 'dec-03', slug: 'porta-retrato-oracao-familia', category: 'decoracao-crista',
       name: 'Porta-Retrato "Oração em Família"', price: 24.9,
-      description: 'Moldura em madeira gravada com espaço para foto 13x18 e frase gravada na base.',
-      long: 'Uma moldura pensada para guardar um retrato de batismo, casamento ou primeira comunhão, com uma frase gravada na base à sua escolha.',
+      description: 'Moldura em madeira para foto 13x18, com a frase "Oração em Família" na base.',
+      long: 'Uma moldura pensada para guardar um retrato de batismo, casamento ou primeira comunhão.',
       stock: 12, tags: ['moldura'],
-      gravacao: true,
     },
     {
       id: 'dec-04', slug: 'guirlanda-oracao-parede', category: 'decoracao-crista',
@@ -219,10 +205,9 @@
     {
       id: 'pc-02', slug: 'porta-chaves-madeira-cruz', category: 'porta-chaves',
       name: 'Porta-Chaves em Madeira "Cruz"', price: 6.9,
-      description: 'Porta-chaves em madeira maciça com forma de cruz, nome gravado a laser.',
+      description: 'Porta-chaves em madeira maciça com forma de cruz.',
       long: 'Um presente pequeno e acessível para lembranças de batismo, crisma ou casamento — vendido também em pack para eventos.',
       stock: 60, tags: ['lembrança de evento'],
-      gravacao: true,
     },
     {
       id: 'pc-03', slug: 'porta-chaves-casal-fe', category: 'porta-chaves',
@@ -244,9 +229,8 @@
       id: 'ca4-02', slug: 'caderno-a4-proposito-metas', category: 'cadernos-a4',
       name: 'Caderno de Propósito & Metas A4', price: 16.9,
       description: 'Caderno A4 estruturado para planeamento pessoal com base em valores e propósito de vida.',
-      long: 'Secções para definir prioridades, acompanhar hábitos e registar conquistas mês a mês — com capa gravada com o nome.',
+      long: 'Secções para definir prioridades, acompanhar hábitos e registar conquistas mês a mês.',
       stock: 18, tags: ['planeamento'],
-      gravacao: true,
     },
     {
       id: 'ca4-03', slug: 'caderno-a4-estudo-biblico', category: 'cadernos-a4',
@@ -268,9 +252,8 @@
       id: 'ca5-02', slug: 'caderno-a5-gratidao-diaria', category: 'cadernos-a5',
       name: 'Caderno de Gratidão Diária A5', price: 13.9,
       description: 'Caderno A5 com estrutura diária para registar três motivos de gratidão.',
-      long: 'Um hábito simples que muda a forma como se olha para o dia — três linhas por dia, capa gravada com o nome.',
+      long: 'Um hábito simples que muda a forma como se olha para o dia — três linhas por dia.',
       stock: 28, tags: ['gratidão'],
-      gravacao: true,
     },
     {
       id: 'ca5-03', slug: 'caderno-a5-versiculos-semana', category: 'cadernos-a5',

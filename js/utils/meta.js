@@ -7,7 +7,7 @@
 (function (GDM) {
   'use strict';
 
-  const SITE_NAME = 'Grão de Mostarda Personalizados';
+  const SITE_NAME = 'Atelier Grão de Mostarda';
   const DEFAULT_IMAGE = 'assets/og-image.png';
 
   function ensureMeta(attrName, attrValue) {

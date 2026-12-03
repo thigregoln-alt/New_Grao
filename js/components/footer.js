@@ -176,6 +176,8 @@
           el('a', { href: '#/privacidade', 'data-route-link': '', text: 'Política de Privacidade' }),
           ' · ',
           el('a', { href: '#/termos', 'data-route-link': '', text: 'Termos e Condições' }),
+          ' · ',
+          el('a', { href: GDM.content.LIVRO_RECLAMACOES, target: '_blank', rel: 'noopener', text: 'Livro de Reclamações' }),
         ]),
         NEWSLETTER_ATIVA ? unsubscribeBtn : null,
       ]),

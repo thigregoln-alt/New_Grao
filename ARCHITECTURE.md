@@ -123,6 +123,10 @@ em `js/data/products.js` não muda sozinho o HTML. O script
 - a grelha de produtos da `loja.html`;
 - a secção "Peças mais procuradas" da `index.html`;
 - o `sitemap.xml`.
+- as páginas legais `termos.html`, `privacidade.html` e `trocas.html`, a partir de
+  `TERMS`, `PRIVACY_POLICY` e `TROCAS` em `content.js` (não editar estas páginas à
+  mão). Os dados legais da vendedora (nome, NIF, morada, IVA) estão em `LEGAL`, no
+  mesmo ficheiro; enquanto faltarem, o script avisa na consola.
 
 Usa o HTML já existente de cada página como molde e faz *patch* cirúrgico
 (em vez de reconstruir a página do zero), pelo que correr o script sem

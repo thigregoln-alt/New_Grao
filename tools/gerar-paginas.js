@@ -752,7 +752,7 @@ function footerHtml(currentFile) {
         '</div>') + '</div>' +
     '</div><button class="footer-visual__top footer-top-btn" type="button" aria-label="Voltar ao topo">↑</button></div>' +
     '<div class="container footer-bottom"><div class="footer-bottom__left"><p data-footer-year="">© ' + new Date().getFullYear() + ' Atelier Grão de Mostarda.</p></div>' +
-      '<div class="footer-bottom__right"><p class="footer-legal-links">' + routeLink('privacidade.html', 'Política de Privacidade', currentFile) + ' · ' + routeLink('termos.html', 'Termos e Condições', currentFile) + '</p>' + (NEWSLETTER_ATIVA ? '<button class="footer-unsub-btn" type="button">Cancelar subscrição da newsletter</button>' : '') + '</div></div>' +
+      '<div class="footer-bottom__right"><p class="footer-legal-links">' + routeLink('privacidade.html', 'Política de Privacidade', currentFile) + ' · ' + routeLink('termos.html', 'Termos e Condições', currentFile) + ' · <a href="' + escAttr(GDM.content.LIVRO_RECLAMACOES) + '" target="_blank" rel="noopener">Livro de Reclamações</a></p>' + (NEWSLETTER_ATIVA ? '<button class="footer-unsub-btn" type="button">Cancelar subscrição da newsletter</button>' : '') + '</div></div>' +
     '</footer>';
 }
 
@@ -839,7 +839,7 @@ function contaMain() {
 function legalMain(hero, data, extra) {
   extra = extra || [];
   const sections = extra.filter((s) => s.first)
-    .concat(data.sections.map((s) => ({ id: s.id, title: escText(s.title), html: '<p style="color:var(--ink-700)">' + escText(s.text) + '</p>' })))
+    .concat(data.sections.map((s) => ({ id: s.id, title: escText(s.title), html: (s.paragraphs || [s.text]).map((txt) => '<p style="color:var(--ink-700)">' + escText(txt) + '</p>').join('') })))
     .concat(extra.filter((s) => !s.first));
   return '<main id="app" tabindex="-1">' +
     '<div class="page-hero"><div class="container stack" style="gap:10px;align-items:center"><p class="eyebrow">' + hero.eyebrow + '</p><h1>' + hero.title + '</h1><p style="max-width:60ch;margin-inline:auto;color:var(--ink-700)">' + hero.lede + '</p></div></div>' +
@@ -899,6 +899,12 @@ function contactMain() {
         '</div><a class="btn btn--whatsapp btn--block contact-v5__wa" href="' + wa + '" target="_blank" rel="noopener">Falar agora no WhatsApp</a></aside>' +
     '</div>' +
     '</div></section></main>';
+}
+
+function regenerateTrocas(html) {
+  return replaceMain(html, legalMain(
+    { eyebrow: 'Apoio ao cliente', title: 'Trocas &amp; Devoluções', lede: 'Como desistir de uma compra, devolver uma peça ou pedir apoio.' },
+    GDM.content.TROCAS, TROCAS_EXTRA));
 }
 
 function regenerateTerms(html) {
@@ -1020,25 +1026,62 @@ let cspCache = null;
    Disallow anuncia o caminho e impede o Google de ler este noindex. */
 const NOINDEX = ['404.html', 'conta.html'];
 
+/* Dados legais da vendedora (GDM.content.LEGAL): obrigatórios por lei.
+   Só aparece o que estiver preenchido; o que faltar fica avisado na consola. */
+const LEGAL = GDM.content.LEGAL;
+const LEGAL_COMPLETO = !!(LEGAL.nome && LEGAL.nif && LEGAL.morada);
+
+function quemVendeHtml() {
+  let texto = 'As vendas deste site são feitas pelo ' + escText(BRAND.name);
+  if (LEGAL.nome) texto += ', de ' + escText(LEGAL.nome);
+  if (LEGAL.nif) texto += ', NIF ' + escText(LEGAL.nif);
+  texto += '.';
+  if (LEGAL.morada) texto += ' Morada (também para devoluções): ' + escText(LEGAL.morada) + '.';
+  return '<p style="color:var(--ink-700)">' + texto +
+    ' Contacto: <a href="mailto:' + escAttr(BRAND.email) + '">' + escText(BRAND.email) + '</a> ou WhatsApp ' + escText(BRAND.whatsappDisplay) + '.</p>';
+}
+
+// Livro de Reclamações Eletrónico + entidade RAL (Lei 144/2015, art. 18.º)
+const SECCAO_RECLAMACOES = {
+  id: 'reclamacoes',
+  title: 'Reclamações e resolução de litígios',
+  html: '<p style="color:var(--ink-700)">Se não ficar satisfeito com a nossa resposta, pode apresentar reclamação no <a href="' + escAttr(GDM.content.LIVRO_RECLAMACOES) + '" target="_blank" rel="noopener">Livro de Reclamações Eletrónico</a>.</p>' +
+    '<p style="color:var(--ink-700)">Em caso de litígio de consumo, pode recorrer a uma entidade de resolução alternativa de litígios de consumo: <a href="' + escAttr(GDM.content.RAL.site) + '" target="_blank" rel="noopener">' + escText(GDM.content.RAL.nome) + '</a>. Mais informações no Portal do Consumidor, <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">www.consumidor.gov.pt</a>.</p>',
+};
+
 /* Secções acrescentadas pelo gerador a termos.html (os textos de
-   GDM.content.TERMS ficam como estão; first: true = antes deles).
-   Identificação do vendedor: só aparece o que é conhecido. Os dados que
-   faltam (obrigatórios por lei) estão como comentários TODO no HTML —
-   invisíveis na página até alguém os preencher aqui. */
+   GDM.content.TERMS ficam como estão; first: true = antes deles). */
 const TERMS_EXTRA = [
-  {
-    first: true,
-    title: 'Quem vende',
-    html: '<p style="color:var(--ink-700)">As vendas deste site são feitas pelo ateliê ' + escText(BRAND.name) + '.' +
-      '<!-- TODO: preencher — nome completo ou denominação social do vendedor -->' +
-      '<!-- TODO: preencher — NIF -->' +
-      '<!-- TODO: preencher — morada ou sede -->' +
-      ' Contacto: <a href="mailto:' + escAttr(BRAND.email) + '">' + escText(BRAND.email) + '</a> ou WhatsApp ' + escText(BRAND.whatsappDisplay) + '.</p>',
-  },
-  {
-    title: 'Reclamações e resolução de litígios',
-    html: '<p style="color:var(--ink-700)">Se não ficar satisfeito com a nossa resposta, pode apresentar reclamação no <a href="https://www.livroreclamacoes.pt/" target="_blank" rel="noopener">Livro de Reclamações Eletrónico</a>. Em caso de litígio de consumo, pode ainda recorrer a uma entidade de resolução alternativa de litígios de consumo (lista no Portal do Consumidor, www.consumidor.gov.pt).</p>',
-  },
+  { first: true, title: 'Quem vende', html: quemVendeHtml() },
+  SECCAO_RECLAMACOES,
+];
+
+/* Modelo de formulário de livre resolução (Anexo do DL 24/2014). */
+function formularioLivreResolucaoHtml() {
+  let para = LEGAL.nome ? escText(LEGAL.nome) + ' (' + escText(BRAND.name) + ')' : escText(BRAND.name);
+  if (LEGAL.morada) para += ', ' + escText(LEGAL.morada);
+  para += ', ' + escText(BRAND.email);
+  const linhas = [
+    'Para: ' + para,
+    'Pela presente comunico/comunicamos (*) que resolvo/resolvemos (*) do meu/nosso (*) contrato de compra e venda relativo ao seguinte bem/para a prestação do seguinte serviço (*):',
+    'Solicitado em (*)/recebido em (*):',
+    'Nome do(s) consumidor(es):',
+    'Endereço do(s) consumidor(es):',
+    'Assinatura do(s) consumidor(es) (só no caso de o presente formulário ser notificado em papel):',
+    'Data:',
+  ];
+  return '<p style="color:var(--ink-700)">Só precisa de preencher e enviar este formulário se quiser desistir da compra. Pode copiar o texto para um e-mail.</p>' +
+    '<div style="border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:20px;background:var(--cream-050)">' +
+      '<p style="color:var(--ink-700)"><strong>Modelo de formulário de livre resolução</strong></p>' +
+      '<ul class="stack" style="gap:8px;color:var(--ink-700);padding-left:18px;list-style:disc">' + linhas.map((l) => '<li>' + l + '</li>').join('') + '</ul>' +
+      '<p style="color:var(--ink-500);font-size:var(--fs-sm);margin-top:10px">(*) Riscar o que não interessa.</p>' +
+    '</div>';
+}
+
+const TROCAS_EXTRA = [
+  { id: 'formulario', title: 'Formulário de livre resolução', html: formularioLivreResolucaoHtml() },
+  { id: 'quem-vende', title: 'Quem vende', html: quemVendeHtml() },
+  SECCAO_RECLAMACOES,
 ];
 
 function regenerateChrome(html, file) {
@@ -1102,6 +1145,10 @@ function regenerateChrome(html, file) {
 function main() {
   let createdCount = 0, changedCount = 0, unchangedCount = 0;
 
+  // a lei obriga a mostrar nome, NIF e morada de quem vende (js/data/content.js → LEGAL)
+  if (!LEGAL_COMPLETO) warn('dados legais da vendedora incompletos (nome, NIF ou morada) — preencher LEGAL em js/data/content.js.');
+  if (LEGAL.iva !== true && LEGAL.iva !== false) warn('LEGAL.iva por confirmar em js/data/content.js — os Termos não dizem nada sobre IVA.');
+
   const changedFiles = new Set();
   function writeIfChanged(filePath, before, after) {
     if (before !== after) {
@@ -1159,6 +1206,7 @@ function main() {
       if (file === 'loja.html') after = regenerateShopJsonLd(regenerateShop(after));
       if (file === 'index.html') after = regenerateHomeJsonLd(regenerateHeroLogo(regenerateFeatured(after)));
       if (file === 'termos.html') after = regenerateTerms(after);
+      if (file === 'trocas.html') after = regenerateTrocas(after);
       if (file === 'contacto.html') after = replaceMain(after, contactMain());
       if (file === 'privacidade.html') after = regeneratePrivacy(after);
       if (file === 'conta.html') after = replaceMain(after, contaMain());

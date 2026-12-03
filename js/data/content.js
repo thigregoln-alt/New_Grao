@@ -32,6 +32,30 @@
      js/state/newsletter.js e newsletterForm ficam prontos para voltar. */
   const NEWSLETTER = { ativa: false };
 
+  /* DADOS LEGAIS DA VENDEDORA — obrigatórios por lei numa loja online
+     (DL 7/2004, art. 10.º e DL 24/2014, art. 4.º): nome, NIF e morada.
+     Aparecem em Termos e Condições e em Trocas & Devoluções (a morada é para
+     onde se devolvem as peças). Enquanto algum estiver vazio não aparece no
+     site e o tools/gerar-paginas.js avisa na consola.
+     iva: true = os preços incluem IVA; false = isenta (art. 53.º do CIVA);
+     null = ainda não confirmado (o site não diz nada sobre IVA).
+     Depois de preencher: node tools/gerar-paginas.js e push. */
+  const LEGAL = {
+    nome: '',
+    nif: '',
+    morada: '',
+    iva: null,
+  };
+
+  /* Entidade de resolução alternativa de litígios (Lei 144/2015, art. 18.º).
+     O CNIACC é o centro de arbitragem de âmbito nacional. */
+  const RAL = {
+    nome: 'CNIACC — Centro Nacional de Informação e Arbitragem de Conflitos de Consumo',
+    site: 'https://www.cniacc.pt',
+  };
+
+  const LIVRO_RECLAMACOES = 'https://www.livroreclamacoes.pt/Inicio/';
+
   const SHIPPING_INFO = {
     intro: 'Depois de o pagamento ser confirmado, a produção demora 3 a 7 dias úteis. A seguir entregamos a encomenda aos CTT, que a levam até si em 3 a 5 dias úteis.',
     methods: [
@@ -54,7 +78,7 @@
      checkout de pagamento automático. O tools/gerar-paginas.js escreve-as em
      termos.html e privacidade.html. */
   const PRIVACY_POLICY = {
-    updated: '2026-11-22',
+    updated: '2026-12-03',
     sections: [
       { title: 'Que dados recolhemos', text: 'Recolhemos apenas os dados que nos fornece diretamente: nome, e-mail, telefone e morada (no formulário de checkout), nome e e-mail (no formulário de contacto), e, se deixar uma avaliação, o nome que escolher, a classificação, o texto e, opcionalmente, o número da encomenda (ver secção "Avaliações de produtos"). Não usamos cookies de rastreio nem recolhemos dados de navegação além do estritamente necessário ao funcionamento do site (ver secção de cookies). A newsletter do ateliê ainda não está disponível e o site não recolhe e-mails para esse fim; quando estiver, esta política será atualizada antes de começarmos a recolher subscrições.' },
       { title: 'Para que servem', text: 'Usamos estes dados exclusivamente para: preparar e combinar consigo a sua encomenda (por WhatsApp ou e-mail), e responder às suas mensagens de contacto. Nunca vendemos nem partilhamos os seus dados com terceiros para fins de marketing.' },
@@ -76,28 +100,61 @@
         'Não precisa de conta para comprar. Se decidir criar uma, guardamos: o seu e-mail; o nome, telefone e morada de entrega que escrever na área "A minha conta" ou no checkout (só se deixar marcada a opção "Guardar estes dados na minha conta"); o carrinho e os favoritos (só os códigos dos produtos e as quantidades); e o histórico das encomendas que enviar com sessão iniciada (número, artigos, valores e se seguiu por WhatsApp ou e-mail).',
         'Para que servem: manter o carrinho, os favoritos e a morada iguais em todos os seus dispositivos, preencher o checkout por si e mostrar-lhe as suas encomendas. A base legal é o seu pedido para criar e usar a conta (execução de contrato). O histórico de encomendas da conta é só para si: o pagamento e o estado de cada encomenda continuam a ser combinados connosco pelo WhatsApp.',
         'Onde e até quando: no Supabase (Supabase Inc.), na mesma base de dados das avaliações, em Zurique (Suíça, país que a União Europeia reconhece como tendo proteção de dados adequada). Ficam guardados até apagar a conta. Cada pessoa só consegue ver e alterar os dados da sua própria conta.',
-        'Entrada com e-mail: enviamos-lhe um código de uso único, sem passwords. Entrada com Google ou Facebook (se estiver disponível): o Google ou a Meta confirmam quem é e enviam-nos apenas o seu nome, e-mail e foto de perfil públicos, que ficam guardados com a conta; não temos acesso à sua password nem a mais nada da sua conta nesses serviços.',
+        'Entrada com e-mail: enviamos-lhe um código de uso único, sem passwords.',
         'Sessão no navegador: com sessão iniciada, o seu navegador guarda um código de sessão (localStorage), necessário para a conta funcionar — não é usado para mais nada. Ao terminar sessão é apagado, junto com o carrinho e os favoritos guardados nesse dispositivo.',
       ] },
       { id: 'apagar-conta', title: 'Como apagar a sua conta e os seus dados', paragraphs: [
         'Entre na sua conta (ícone de pessoa no topo do site), vá a "A minha conta" e escolha "Apagar a minha conta". A conta é apagada de imediato, junto com os dados de entrega, o carrinho, os favoritos e o histórico de encomendas guardados nela. Não dá para desfazer.',
-        'Se entrou com o Facebook ou o Google, pode também retirar o acesso do nosso site nas definições desses serviços (Facebook: Definições → Apps e sites; Google: Conta Google → Segurança → Ligações a apps de terceiros). Isso não apaga a conta no nosso site — para isso, use o passo acima.',
         'Se não conseguir entrar, peça-nos para apagar a conta por WhatsApp (+351 925 130 518) ou e-mail (ateliergraodemostarda176@gmail.com), indicando o e-mail da conta. Apagamos tudo no prazo de 30 dias e confirmamos consigo.',
       ] },
     ],
   };
 
+  // frase do IVA nos Termos — depende de LEGAL.iva (ver acima)
+  let fraseIva = '';
+  if (LEGAL.iva === true) fraseIva = ' Incluem IVA à taxa legal em vigor.';
+  if (LEGAL.iva === false) fraseIva = ' IVA: isento ao abrigo do artigo 53.º do Código do IVA.';
+
   const TERMS = {
-    updated: '2026-09-03',
+    updated: '2026-12-03',
     sections: [
       { title: 'O que vendemos', text: 'O Atelier Grão de Mostarda é um ateliê artesanal: cada peça é preparada por encomenda, uma de cada vez, depois de confirmado o pedido. Não temos stock de prateleira nem produção em série.' },
       { title: 'Como funciona a encomenda e o pagamento', text: 'O site não processa pagamentos automaticamente. Depois de enviar o pedido a partir do checkout (por WhatsApp ou e-mail), entramos em contacto diretamente consigo para confirmar o valor final e combinar o pagamento (MBWay ou transferência bancária). A produção só começa depois de o pagamento (ou sinal, em encomendas de maior valor) estar confirmado.' },
       { title: 'Prazos de produção e envio', text: 'A maioria das peças fica pronta em 3 a 7 dias úteis após confirmação do pagamento (reformas de Bíblia podem demorar até 10 dias úteis). O envio é feito pelos CTT, com prazo adicional de 3 a 5 dias úteis — ver detalhes em /envios.' },
-      { title: 'Trocas, devoluções e direito de livre resolução', text: 'Nos termos da legislação portuguesa de defesa do consumidor (que transpõe a Diretiva 2011/83/UE), bens feitos por medida ou claramente personalizados a pedido do cliente não estão abrangidos pelo direito de livre resolução de 14 dias aplicável a encomendas à distância. Para peças com defeito de fabrico ou erro do ateliê, ver a nossa política completa em /trocas.' },
-      { title: 'Preços', text: 'Os preços apresentados no site incluem IVA à taxa legal em vigor e estão em euros. O ateliê reserva-se o direito de atualizar preços a qualquer momento, sem efeito retroativo sobre encomendas já confirmadas.' },
+      { title: 'Trocas, devoluções e direito de livre resolução', text: 'Pode desistir da compra no prazo de 14 dias a contar do dia em que recebe a encomenda, sem indicar o motivo (direito de livre resolução, Decreto-Lei n.º 24/2014). A exceção são peças feitas segundo indicações suas ou personalizadas a seu pedido. Todas as peças têm a garantia legal de 3 anos (Decreto-Lei n.º 84/2021). Como desistir, como devolver e o formulário de livre resolução estão na página Trocas & Devoluções.' },
+      { title: 'Preços', text: 'Os preços apresentados no site estão em euros.' + fraseIva + ' O ateliê reserva-se o direito de atualizar preços a qualquer momento, sem efeito retroativo sobre encomendas já confirmadas.' },
       { title: 'Contacto', text: 'Para qualquer dúvida sobre estes termos, contacte-nos por WhatsApp (+351 925 130 518) ou e-mail (ateliergraodemostarda176@gmail.com).' },
     ],
   };
 
-  GDM.content = { BRAND, SHIPPING_INFO, NEWSLETTER, PRIVACY_POLICY, PRIVACY_CONTAS, TERMS };
+  /* TROCAS & DEVOLUÇÕES — o tools/gerar-paginas.js escreve-a em
+     trocas.html (o formulário de livre resolução e a secção das
+     reclamações são acrescentados pelo gerador). */
+  const TROCAS = {
+    updated: '2026-12-03',
+    sections: [
+      { id: 'desistir', title: 'Desistir da compra (14 dias)', paragraphs: [
+        'Pode desistir da compra no prazo de 14 dias, sem indicar o motivo. Os 14 dias contam a partir do dia em que recebe a encomenda (se a encomenda chegar em várias partes, a partir do dia em que recebe a última).',
+        'Para desistir, diga-nos dentro desse prazo, por e-mail (' + BRAND.email + ') ou WhatsApp (' + BRAND.whatsappDisplay + '). Pode usar o formulário de livre resolução que está mais abaixo, mas não é obrigatório: chega uma mensagem clara a dizer que quer desistir.',
+        'Depois de nos avisar, tem 14 dias para nos devolver a peça. O custo do envio da devolução fica a seu cargo. A peça deve vir em bom estado: se tiver sido usada para além do necessário para a ver, podemos descontar essa perda de valor.',
+        'Devolvemos todo o valor que pagou, incluindo os portes do Envio Normal, no prazo de 14 dias a contar do dia em que nos avisou. O reembolso é feito pelo mesmo meio de pagamento (MB WAY ou transferência), a não ser que combinemos outro. Podemos esperar até recebermos a peça, ou até nos mostrar o comprovativo de envio, para fazer o reembolso.',
+      ] },
+      { id: 'excecoes', title: 'Quando não pode desistir', paragraphs: [
+        'Não há direito de desistência em peças feitas segundo indicações suas ou personalizadas a seu pedido, por exemplo com um nome ou um versículo combinado consigo (artigo 17.º do Decreto-Lei n.º 24/2014). Quando uma peça for deste tipo, dizemos-lhe antes de a fazer.',
+        'Reforma de Bíblia: é um serviço, por isso os 14 dias contam a partir do dia em que a encomenda é confirmada. Só começamos o trabalho antes de acabarem os 14 dias se nos pedir. Nesse caso, se desistir a meio, paga apenas a parte já feita; depois de o serviço estar concluído, já não pode desistir.',
+      ] },
+      { id: 'defeitos', title: 'Peças com defeito', paragraphs: [
+        'Todas as peças têm a garantia legal de 3 anos a contar da entrega (Decreto-Lei n.º 84/2021). Se a peça chegar com defeito ou estragada no transporte, ou se aparecer um defeito mais tarde, fale connosco e envie fotografias: reparamos, substituímos ou, se isso não for possível, devolvemos o dinheiro, sem custos para si.',
+        'Se a peça chegar danificada, avise-nos o mais cedo possível, para podermos tratar do assunto com os CTT.',
+      ] },
+      { id: 'erro', title: 'Erro do ateliê', paragraphs: [
+        'Se a peça entregue não corresponder ao que foi combinado no pedido (erro nosso), corrigimos ou refazemos sem custo.',
+      ] },
+      { id: 'apoio', title: 'Como pedir apoio', paragraphs: [
+        'Escreva-nos por WhatsApp ou e-mail com o número da encomenda — respondemos o mais rápido possível para encontrar a melhor solução.',
+      ] },
+    ],
+  };
+
+  GDM.content = { BRAND, SHIPPING_INFO, NEWSLETTER, LEGAL, RAL, LIVRO_RECLAMACOES, PRIVACY_POLICY, PRIVACY_CONTAS, TERMS, TROCAS };
 })(window.GDM = window.GDM || {});

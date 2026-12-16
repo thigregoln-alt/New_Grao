@@ -327,6 +327,22 @@
     });
   }
 
+  /* O Supabase manda o QR como SVG: às vezes em texto ("<svg…"), às vezes
+     como "data:image/svg+xml;utf-8,<svg…" sem codificar (e um "#" no SVG
+     estraga o link). Aqui fica sempre um data: bem codificado. */
+  function imagemQr(valor) {
+    if (typeof valor !== 'string' || valor.length > 100000) return '';
+    let svg = valor.trim();
+    if (/^data:image\/svg\+xml;base64,/i.test(svg)) {
+      try { svg = atob(svg.slice(svg.indexOf(',') + 1)); } catch (e) { return ''; }
+    } else if (/^data:image\/svg\+xml/i.test(svg)) {
+      svg = svg.slice(svg.indexOf(',') + 1);
+      try { svg = decodeURIComponent(svg); } catch (e) { /* já vinha em texto */ }
+    }
+    if (!/^<svg[\s>]/i.test(svg)) return '';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   /* 4a. Primeira vez: ligar a app de autenticação ---------------------------- */
   function registarTotp(naoVerificados) {
     cartao('A preparar…', '', []);
@@ -342,7 +358,7 @@
     }).then(function (r) {
       const t = r && r.corpo && r.corpo.totp;
       if (!r || r.erro || !r.corpo || typeof r.corpo.id !== 'string' || !t) { sair(r && r.erro ? r.erro : MSG.servidor); return; }
-      const qr = typeof t.qr_code === 'string' && /^data:image\/svg\+xml/.test(t.qr_code) ? t.qr_code : '';
+      const qr = imagemQr(t.qr_code);
       const segredo = typeof t.secret === 'string' ? t.secret.slice(0, 64) : '';
       const filhos = [
         el('ol', { class: 'admin-passos' }, [

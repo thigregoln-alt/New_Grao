@@ -2,7 +2,11 @@
 
 Página de administração do site. Plano completo (todas as fases): doc do projeto `plano-backoffice-new-grao.md`.
 
-**Fase 1 (feita):** entrada segura + painel com resumo. Produtos, encomendas, avaliações e textos vêm nas fases seguintes.
+**Feito:**
+- **Fase 1:** entrada segura + painel com resumo.
+- **Fase 2a:** produtos no Supabase + secção Produtos no painel (ver, pesquisar, editar, criar, esconder).
+
+**A seguir:** botão Publicar (fase 2b), fotos, encomendas, avaliações e textos.
 
 ## Como funciona a entrada
 
@@ -50,6 +54,33 @@ Página de administração do site. Plano completo (todas as fases): doc do proj
    ```
 5. **Primeira entrada:** abrir `admin.html` → e-mail → código → ler o QR com a app → código da app. **Fazer isto logo a seguir ao passo 4.** Até a app estar ligada, quem tiver acesso a esse e-mail podia ligar a app dele.
 6. **GitHub Desktop:** confirmar que `admin-privado/` **não** aparece nas alterações antes do commit.
+
+## Produtos (fase 2a)
+
+- Os produtos e as categorias estão nas tabelas `public.produtos` e `public.categorias` (`tools/supabase-produtos.sql`). Cópia inicial: `tools/supabase-produtos-copia-inicial.sql`, feita a partir do `products.js` de 16/12/2026.
+- **A partir de agora, os produtos mudam-se no backoffice, não no `js/data/products.js`.** O `products.js` passa a ser escrito pelo `tools/ler-supabase.js`. Se for editado à mão, a próxima leitura apaga essas mudanças.
+- No painel: pesquisar, filtrar por categoria, editar, criar, esconder ("Mostrar no site").
+  - Não há apagar: um produto sai do site quando fica escondido.
+  - O código (ex.: `bib-05`) e o endereço da página não mudam depois de criados.
+- **Segurança:**
+  - O público só lê os produtos visíveis.
+  - Escrever, só com as funções `admin_produtos_listar` e `admin_produto_guardar`, que exigem `e_admin()` (admin + 2.º fator).
+  - A base de dados recusa `<`, `>`, `$` e caracteres de controlo nos textos: vão parar ao HTML e ao JSON-LD das páginas, e o `$` estraga o `.replace()` do gerador.
+  - Também recusa preços fora de 0,01–10 000 €, stock fora de 0–9999 e categorias que não existem.
+- **Duas pessoas a editar o mesmo produto:** quem guardar em segundo recebe "foi alterado entretanto" em vez de apagar o trabalho da outra.
+- **Registo:** cada alteração fica em `privado.admin_registo`, com o valor antes e depois. O painel mostra as últimas 10.
+
+### Levar as mudanças para o site (até haver o botão Publicar)
+
+```
+node tools/ler-supabase.js
+node tools/gerar-paginas.js
+```
+Depois, commit e push no GitHub Desktop.
+
+- `ler-supabase.js` lê as categorias e os produtos visíveis (com a chave pública) e escreve o `js/data/products.js`. Mostra o que mudou (`~` alterado, `+` novo, `-` saiu do site).
+- Se algo estiver mal (sem ligação, lista vazia, texto proibido…), **não escreve nada** e sai com erro.
+- Um produto escondido sai do `products.js`. A página `produto-<slug>.html` dele fica, e o gerador avisa. Apaga-se à mão, se for para sair de vez.
 
 ## Mudar o painel
 

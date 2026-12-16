@@ -16,8 +16,8 @@
   }
 
   const CATEGORIES = [
-    { slug: 'biblias', label: 'Bíblias', short: 'Bíblias com capa em pele e acabamento feitos à mão.' },
     { slug: 'reforma-de-biblia', label: 'Reforma de Bíblia', short: 'Devolvemos vida a uma Bíblia de família com nova encadernação.' },
+    { slug: 'biblias', label: 'Bíblias', short: 'Bíblias com capa em pele e acabamento feitos à mão.' },
     { slug: 'canecas-personalizadas', label: 'Canecas Personalizadas', short: 'Canecas em cerâmica com versículos e frases de fé, feitas à mão.' },
     { slug: 'tshirts-temas-cristaos', label: 'T-shirts Temas Cristãos', short: 'T-shirts com estampados originais de inspiração cristã.' },
     { slug: 'decoracao-crista', label: 'Decoração Cristã', short: 'Quadros, placas e peças para dar alma cristã à casa.' },
@@ -30,6 +30,29 @@
   /* Gerado por tools/ler-supabase.js a partir do Supabase (backoffice).
      Não editar à mão: mudar no backoffice e correr o script outra vez. */
   const RAW_PRODUCTS = [
+    /* ---------------- Reforma de Bíblia ---------------- */
+    {
+      id: 'ref-01', slug: 'reforma-encadernacao-classica', category: 'reforma-de-biblia',
+      name: 'Reforma de Bíblia — Encadernação Clássica', price: 39.9,
+      description: 'Reforço de lombada, substituição de capa desgastada e reforço de páginas soltas, mantendo o miolo original.',
+      long: 'Envie-nos a sua Bíblia de família — tratamos da lombada, reforçamos as páginas mais frágeis e devolvemos com capa nova, sem perder uma só anotação ou dedicatória do interior. Um serviço pensado para Bíblias com valor sentimental.',
+      stock: 6, tags: ['restauro', 'herança de família'],
+    },
+    {
+      id: 'ref-02', slug: 'reforma-capa-couro-premium', category: 'reforma-de-biblia',
+      name: 'Reforma de Bíblia — Capa em Pele Premium', price: 54.9,
+      description: 'Substituição total da capa por pele espessa costurada à mão, com cantos reforçados e fecho novo.',
+      long: 'Para quem quer devolver à Bíblia da avó ou do avô um acabamento à altura da história que ela carrega. Pele mais espessa, costura reforçada nos quatro cantos e fecho de qualidade.',
+      stock: 5, tags: ['restauro premium'],
+    },
+    {
+      id: 'ref-03', slug: 'reforma-express-lombada', category: 'reforma-de-biblia',
+      name: 'Reforma Express — Só Lombada', price: 22.9,
+      description: 'Intervenção rápida focada apenas na lombada partida ou solta, sem troca de capa.',
+      long: 'Ideal quando a capa ainda está em bom estado mas a lombada cedeu. Reforçamos e colamos com técnica de encadernação tradicional, devolvendo resistência ao dia a dia de uso.',
+      stock: 8, tags: ['reparação rápida'],
+    },
+
     /* ---------------- Bíblias ---------------- */
     {
       id: 'bib-01', slug: 'biblia-capa-couro-gravada', category: 'biblias',
@@ -58,29 +81,6 @@
       description: 'Formato de bolso, capa em pele fina e estojo em tecido com cordão.',
       long: 'Feita para andar sempre consigo — cabe numa mala pequena ou bolso de casaco. O estojo protege as páginas no dia a dia.',
       stock: 11, tags: ['compacta'],
-    },
-
-    /* ---------------- Reforma de Bíblia ---------------- */
-    {
-      id: 'ref-01', slug: 'reforma-encadernacao-classica', category: 'reforma-de-biblia',
-      name: 'Reforma de Bíblia — Encadernação Clássica', price: 39.9,
-      description: 'Reforço de lombada, substituição de capa desgastada e reforço de páginas soltas, mantendo o miolo original.',
-      long: 'Envie-nos a sua Bíblia de família — tratamos da lombada, reforçamos as páginas mais frágeis e devolvemos com capa nova, sem perder uma só anotação ou dedicatória do interior. Um serviço pensado para Bíblias com valor sentimental.',
-      stock: 6, tags: ['restauro', 'herança de família'],
-    },
-    {
-      id: 'ref-02', slug: 'reforma-capa-couro-premium', category: 'reforma-de-biblia',
-      name: 'Reforma de Bíblia — Capa em Pele Premium', price: 54.9,
-      description: 'Substituição total da capa por pele espessa costurada à mão, com cantos reforçados e fecho novo.',
-      long: 'Para quem quer devolver à Bíblia da avó ou do avô um acabamento à altura da história que ela carrega. Pele mais espessa, costura reforçada nos quatro cantos e fecho de qualidade.',
-      stock: 5, tags: ['restauro premium'],
-    },
-    {
-      id: 'ref-03', slug: 'reforma-express-lombada', category: 'reforma-de-biblia',
-      name: 'Reforma Express — Só Lombada', price: 22.9,
-      description: 'Intervenção rápida focada apenas na lombada partida ou solta, sem troca de capa.',
-      long: 'Ideal quando a capa ainda está em bom estado mas a lombada cedeu. Reforçamos e colamos com técnica de encadernação tradicional, devolvendo resistência ao dia a dia de uso.',
-      stock: 8, tags: ['reparação rápida'],
     },
 
     /* ---------------- Canecas Personalizadas ---------------- */

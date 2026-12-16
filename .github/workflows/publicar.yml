@@ -1,0 +1,118 @@
+# =============================================================================
+# Publicar o site no GitHub Pages.
+#
+# Corre em dois casos:
+#   1. push para o main (o Thiago faz push no GitHub Desktop) -> publica o
+#      que está no main, tal como está.
+#   2. botão "Publicar" do backoffice (workflow_dispatch, chamado pela Edge
+#      Function "publicar") -> primeiro lê os produtos do Supabase
+#      (tools/ler-supabase.js), gera as páginas (tools/gerar-paginas.js),
+#      guarda o commit no main, e só depois publica.
+#
+# Porquê assim: um commit feito por um Action com o GITHUB_TOKEN não faz o
+# GitHub Pages atualizar quando o site é publicado "a partir do branch". Por
+# isso é este workflow que publica sempre. No GitHub: Settings > Pages >
+# Source = "GitHub Actions" (ver docs/BACKOFFICE.md).
+#
+# Segurança:
+# - Permissões mínimas por job (só o job "gerar" escreve no repositório, só o
+#   job "publicar" publica no Pages).
+# - O número do pedido vem de fora: entra só por variável de ambiente e só
+#   se forem algarismos (nunca é colado diretamente no script).
+# - Se ler-supabase.js ou gerar-paginas.js falharem, nada é guardado nem
+#   publicado: o site fica como estava.
+# - Só vão para o site os ficheiros do site (sem tools/, docs/, .md, .github).
+# =============================================================================
+name: Publicar site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pedido:
+        description: 'Número do pedido no backoffice (só algarismos)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# uma publicação de cada vez; as seguintes esperam (não são canceladas)
+concurrency:
+  group: publicar-site
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    name: Ler produtos do Supabase e gerar páginas
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Ler produtos do Supabase
+        run: node tools/ler-supabase.js
+
+      - name: Gerar páginas
+        run: node tools/gerar-paginas.js
+
+      - name: Guardar no main
+        env:
+          PEDIDO: ${{ inputs.pedido }}
+        run: |
+          if ! [[ "$PEDIDO" =~ ^[0-9]{1,12}$ ]]; then PEDIDO=""; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- '*.html' sitemap.xml js/data/products.js assets/art
+          if git diff --cached --quiet; then
+            echo "Sem alterações nos produtos: nada a guardar."
+            exit 0
+          fi
+          git commit -m "Publicar: produtos do backoffice${PEDIDO:+ (pedido $PEDIDO)}"
+          git push origin HEAD:main
+
+  publicar:
+    name: Publicar no GitHub Pages
+    needs: gerar
+    # corre depois do "gerar" (botão) ou sozinho (push, em que o "gerar" é saltado)
+    if: always() && (needs.gerar.result == 'success' || needs.gerar.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Juntar só os ficheiros do site
+        # só ficheiros guardados no git (nada solto), sem as pastas de trabalho
+        run: |
+          mkdir _site
+          git ls-files -z \
+            | grep -zvE '^(\.github/|tools/|docs/|supabase/|admin-privado/)|\.md$|^\.git(attributes|ignore)$' \
+            | xargs -0 cp --parents -t _site
+          test -f _site/index.html
+          echo "Ficheiros a publicar: $(find _site -type f | wc -l)"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site/
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

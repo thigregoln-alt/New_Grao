@@ -30,6 +30,8 @@ const ROOT = path.join(__dirname, '..');
 const rp = (...segments) => path.join(ROOT, ...segments);
 const FICHEIRO_PRODUTOS = rp('js', 'data', 'products.js');
 const PROIBIDOS = /[<>$\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const RE_FOTO = /^[a-z0-9]{2,4}-[0-9]{2,3}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$/;
+const FOTOS_MAX = 5; // o mesmo limite da base de dados (tools/supabase-fotos.sql)
 
 function parar(msg) {
   console.error('ERRO: ' + msg);
@@ -67,8 +69,8 @@ async function lerDados() {
   if (!cfg.url || !cfg.chave) parar('js/data/reviewsConfig.js não tem o Supabase preenchido.');
   try {
     const categorias = await lerTabela(cfg, 'categorias?select=slug,nome,texto_curto,ordem&order=ordem,slug');
-    const produtos = await lerTabela(cfg, 'produtos?select=id,slug,categoria,nome,preco,descricao,texto_longo,stock,tags,ordem&order=ordem,id&limit=5000');
-    return { categorias, produtos };
+    const produtos = await lerTabela(cfg, 'produtos?select=id,slug,categoria,nome,preco,descricao,texto_longo,stock,tags,fotos,ordem&order=ordem,id&limit=5000');
+    return { categorias, produtos, url: cfg.url };
   } catch (err) {
     parar('não foi possível ler do Supabase (' + err.message + ').');
   }
@@ -108,6 +110,8 @@ function validar(dados) {
     if (!Number.isInteger(p.stock) || p.stock < 0 || p.stock > 9999) parar(quem + ': stock inválido.');
     if (!textoOk(p.nome, 120) || !textoOk(p.descricao, 400) || !textoOk(p.texto_longo, 3000, true)) parar(quem + ': texto inválido.');
     if (!Array.isArray(p.tags) || p.tags.length > 8 || !p.tags.every((t) => textoOk(t, 40))) parar(quem + ': etiquetas inválidas.');
+    if (p.fotos === undefined || p.fotos === null) p.fotos = [];
+    if (!Array.isArray(p.fotos) || p.fotos.length > FOTOS_MAX || !p.fotos.every((f) => typeof f === 'string' && RE_FOTO.test(f) && f.indexOf(p.id + '/') === 0)) parar(quem + ': fotos inválidas.');
   });
 }
 
@@ -128,7 +132,13 @@ function blocoCategorias(categorias) {
     '  ];';
 }
 
-function blocoProdutos(categorias, produtos) {
+/* Endereço público de cada foto (bucket "produtos-fotos" do Supabase). */
+function urlsFotos(urlSupabase, fotos) {
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(urlSupabase)) parar('url do Supabase inválido para as fotos.');
+  return fotos.map((f) => urlSupabase + '/storage/v1/object/public/produtos-fotos/' + f);
+}
+
+function blocoProdutos(categorias, produtos, urlSupabase) {
   const ordemCat = new Map(categorias.map((c, i) => [c.slug, i]));
   const ordenados = produtos.slice().sort((a, b) =>
     (ordemCat.get(a.categoria) - ordemCat.get(b.categoria)) || (a.ordem - b.ordem) || a.id.localeCompare(b.id));
@@ -149,6 +159,8 @@ function blocoProdutos(categorias, produtos) {
       '      description: ' + js(p.descricao) + ',\n' +
       '      long: ' + js(p.texto_longo) + ',\n' +
       '      stock: ' + p.stock + ', tags: [' + p.tags.map(js).join(', ') + '],\n' +
+      // só aparece quando o produto tem fotos (sem fotos o site usa a ilustração)
+      (p.fotos.length ? '      photos: [' + urlsFotos(urlSupabase, p.fotos).map(js).join(', ') + '],\n' : '') +
       '    },\n';
   });
   return out + '  ];';
@@ -165,7 +177,7 @@ async function main() {
 
   const depois = antes
     .replace(reCat, () => blocoCategorias(dados.categorias))
-    .replace(reProd, () => blocoProdutos(dados.categorias, dados.produtos));
+    .replace(reProd, () => blocoProdutos(dados.categorias, dados.produtos, dados.url || configSupabase().url));
 
   // confirmar que o ficheiro novo carrega e tem o mesmo número de produtos
   const ctx = { window: {} };
@@ -193,7 +205,7 @@ async function main() {
   novos.forEach((p, id) => {
     const v = velhos.get(id);
     if (!v) { console.log('  + novo: ' + id + ' ' + p.name); return; }
-    const campos = ['name', 'price', 'stock', 'category', 'description', 'long', 'tags'].filter((k) => JSON.stringify(v[k]) !== JSON.stringify(p[k]));
+    const campos = ['name', 'price', 'stock', 'category', 'description', 'long', 'tags', 'photos'].filter((k) => JSON.stringify(v[k]) !== JSON.stringify(p[k]));
     if (campos.length) console.log('  ~ ' + id + ' ' + p.name + ': ' + campos.join(', '));
   });
   velhos.forEach((p, id) => { if (!novos.has(id)) console.log('  - saiu do site: ' + id + ' ' + p.name); });

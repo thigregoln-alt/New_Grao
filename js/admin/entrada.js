@@ -9,6 +9,10 @@
      3. código da app de autenticação (2.º fator, TOTP) -> sessão aal2;
      4. com aal2, o Supabase dá um link assinado (60 s) para o painel.
 
+   O painel só pode usar GDM.admin.rpc (funções admin_*), GDM.admin.funcao
+   (só as Edge Functions da lista FUNCOES) e enviar/apagar fotos no bucket
+   "produtos-fotos". O token nunca lhe é dado.
+
    Segurança:
    - A sessão fica SÓ na memória (nem localStorage nem sessionStorage):
      fechar o separador ou carregar F5 = entrar outra vez.
@@ -103,12 +107,16 @@
     if (opcoes.token) cabecalhos.Authorization = 'Bearer ' + opcoes.token;
     else if (!/^sb_publishable_/.test(l.chave)) cabecalhos.Authorization = 'Bearer ' + l.chave;
     if (opcoes.corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
+    if (opcoes.binario) {
+      cabecalhos['Content-Type'] = opcoes.binario.type;
+      Object.assign(cabecalhos, opcoes.cabecalhos || {});
+    }
     const controlo = new AbortController();
-    const relogio = setTimeout(function () { controlo.abort(); }, TIMEOUT_MS);
+    const relogio = setTimeout(function () { controlo.abort(); }, opcoes.timeout || TIMEOUT_MS);
     return fetch(l.url + caminho, {
       method: opcoes.metodo || 'GET',
       headers: cabecalhos,
-      body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
+      body: opcoes.binario ? opcoes.binario : (opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo)),
       signal: controlo.signal,
       credentials: 'omit',
       cache: 'no-store',
@@ -176,6 +184,63 @@
   function rpc(nome, corpo) {
     if (!/^admin_[a-z_]{1,60}$/.test(nome)) return Promise.resolve({ erro: 'Função inválida.' });
     return comSessao('/rest/v1/rpc/' + nome, { metodo: 'POST', corpo: corpo || {} });
+  }
+
+  /* Edge Functions que o painel pode chamar (só estas). Cada uma confirma
+     na base de dados que quem chama é admin com 2.º fator. */
+  const FUNCOES = ['publicar'];
+
+  function funcao(nome, corpo) {
+    if (FUNCOES.indexOf(nome) === -1) return Promise.resolve({ erro: 'Função inválida.' });
+    return token().then(function (t) {
+      if (!t) return { erro: MSG.sessaoAcabou };
+      return pedido('/functions/v1/' + nome, { metodo: 'POST', token: t, corpo: corpo || {} }).then(function (r) {
+        if (r.erro) return { erro: r.erro };
+        if (r.estado === 401) { sair(MSG.sessaoAcabou); return { erro: MSG.sessaoAcabou }; }
+        const msg = r.corpo && typeof r.corpo.erro === 'string' ? r.corpo.erro.slice(0, 200) : '';
+        if (ok(r)) return { corpo: r.corpo };
+        return { erro: msg || MSG.servidor };
+      });
+    });
+  }
+
+  /* Fotos dos produtos (bucket "produtos-fotos"). A base de dados decide
+     se pode: admin com 2.º fator, nome certo e no máximo 5 por produto. */
+  const FOTO_MAX_BYTES = 2 * 1024 * 1024;
+  const RE_PRODUTO = /^[a-z0-9]{2,4}-[0-9]{2,3}$/;
+  const RE_FOTO = /^[a-z0-9]{2,4}-[0-9]{2,3}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$/;
+
+  /** Envia uma foto já convertida (WebP, ou JPEG se o browser não fizer WebP). -> { caminho } ou { erro } */
+  function enviarFoto(produto, blob) {
+    if (!RE_PRODUTO.test(String(produto))) return Promise.resolve({ erro: 'Produto inválido.' });
+    const extensao = blob && blob.type === 'image/webp' ? 'webp' : (blob && blob.type === 'image/jpeg' ? 'jpg' : '');
+    if (!(blob instanceof Blob) || !extensao || !blob.size || blob.size > FOTO_MAX_BYTES) {
+      return Promise.resolve({ erro: 'A foto tem de ter até 2 MB.' });
+    }
+    if (!window.crypto || typeof window.crypto.randomUUID !== 'function') return Promise.resolve({ erro: 'Este navegador é demasiado antigo para enviar fotos.' });
+    const caminho = produto + '/' + window.crypto.randomUUID() + '.' + extensao;
+    return comSessao('/storage/v1/object/produtos-fotos/' + caminho, {
+      metodo: 'POST',
+      binario: blob,
+      cabecalhos: { 'x-upsert': 'false', 'cache-control': 'max-age=31536000' },
+      timeout: 60000,
+    }).then(function (r) {
+      if (r.erro) return { erro: r.erro === MSG.sessaoAcabou || r.erro === MSG.rede || r.erro === MSG.timeout ? r.erro : 'A foto não foi aceite. Cada produto pode ter no máximo 5 fotos (até 2 MB cada).' };
+      return { caminho: caminho };
+    });
+  }
+
+  /** Apaga uma foto do bucket. -> { ok } ou { erro } */
+  function apagarFoto(caminho) {
+    if (!RE_FOTO.test(String(caminho))) return Promise.resolve({ erro: 'Foto inválida.' });
+    return comSessao('/storage/v1/object/produtos-fotos/' + caminho, { metodo: 'DELETE' }).then(function (r) {
+      return r.erro ? { erro: r.erro } : { ok: true };
+    });
+  }
+
+  /** Endereço público de uma foto (para mostrar no painel). */
+  function urlFoto(caminho) {
+    return RE_FOTO.test(String(caminho)) ? ligacao().url + '/storage/v1/object/public/produtos-fotos/' + caminho : '';
   }
 
   /* ---------------------------------------------------------------------
@@ -433,6 +498,10 @@
     GDM.admin = Object.freeze({
       email: function () { return sessao ? sessao.email : ''; },
       rpc: rpc,
+      funcao: funcao,
+      enviarFoto: enviarFoto,
+      apagarFoto: apagarFoto,
+      urlFoto: urlFoto,
       sair: function () { sair(MSG.saiu); },
       raiz: raiz,
     });

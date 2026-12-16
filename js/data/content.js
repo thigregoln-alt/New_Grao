@@ -2,6 +2,12 @@
    Conteúdo institucional — marca, envios, newsletter e textos legais.
    Texto estático, sem dados de utilizador. (As avaliações vivem no
    Supabase — ver js/state/reviews.js.)
+
+   BRAND, LEGAL e SHIPPING_INFO são ESCRITOS por tools/ler-supabase.js a
+   partir do backoffice (Textos do site), ao carregar em "Publicar". Não
+   editar à mão: a mudança perdia-se na publicação seguinte. Se o e-mail
+   ou o telefone mudarem, o script troca-os também nos textos abaixo.
+   O resto (newsletter, textos legais) continua a ser mudado aqui.
    ========================================================================== */
 (function (GDM) {
   'use strict';
@@ -39,7 +45,7 @@
      site e o tools/gerar-paginas.js avisa na consola.
      iva: true = os preços incluem IVA; false = isenta (art. 53.º do CIVA);
      null = ainda não confirmado (o site não diz nada sobre IVA).
-     Depois de preencher: node tools/gerar-paginas.js e push. */
+     Preenchem-se no backoffice (Textos do site > Dados legais). */
   const LEGAL = {
     nome: '',
     nif: '',
@@ -66,10 +72,10 @@
       'Enviamos o código de rastreio pelo WhatsApp ou e-mail assim que a encomenda sai do ateliê.',
       'Não são feitos envios internacionais neste momento — apenas para Portugal Continental e Ilhas (consultar prazo adicional para Açores e Madeira).',
     ],
-    /* Valores numéricos do Envio Normal (CTT) usados nos cálculos do
-       checkout, do carrinho e do aviso "Faltam X € para portes grátis".
-       Manter alinhados com o texto de methods[0].price acima. */
-    normalPrice: 4.90,
+    /* Valores numéricos do envio, usados nos cálculos do checkout, do
+       carrinho e do aviso "Faltam X € para portes grátis". Gerados por
+       tools/ler-supabase.js a partir do backoffice (Textos do site). */
+    normalPrice: 4.9,
     freeShippingFrom: 50,
   };
 
@@ -78,7 +84,7 @@
      checkout de pagamento automático. O tools/gerar-paginas.js escreve-as em
      termos.html e privacidade.html. */
   const PRIVACY_POLICY = {
-    updated: '2026-12-03',
+    updated: '2026-12-16',
     sections: [
       { title: 'Que dados recolhemos', text: 'Recolhemos apenas os dados que nos fornece diretamente: nome, e-mail, telefone e morada (no formulário de checkout), nome e e-mail (no formulário de contacto), e, se deixar uma avaliação, o nome que escolher, a classificação, o texto e, opcionalmente, o número da encomenda (ver secção "Avaliações de produtos"). Não usamos cookies de rastreio nem recolhemos dados de navegação além do estritamente necessário ao funcionamento do site (ver secção de cookies). A newsletter do ateliê ainda não está disponível e o site não recolhe e-mails para esse fim; quando estiver, esta política será atualizada antes de começarmos a recolher subscrições.' },
       { title: 'Para que servem', text: 'Usamos estes dados exclusivamente para: preparar e combinar consigo a sua encomenda (por WhatsApp ou e-mail), e responder às suas mensagens de contacto. Nunca vendemos nem partilhamos os seus dados com terceiros para fins de marketing.' },
@@ -98,7 +104,7 @@
     sections: [
       { id: 'contas', title: 'Contas de cliente (opcionais)', paragraphs: [
         'Não precisa de conta para comprar. Se decidir criar uma, guardamos: o seu e-mail; o nome, telefone e morada de entrega que escrever na área "A minha conta" ou no checkout (só se deixar marcada a opção "Guardar estes dados na minha conta"); o carrinho e os favoritos (só os códigos dos produtos e as quantidades); e o histórico das encomendas que enviar com sessão iniciada (número, artigos, valores e se seguiu por WhatsApp ou e-mail).',
-        'Para que servem: manter o carrinho, os favoritos e a morada iguais em todos os seus dispositivos, preencher o checkout por si e mostrar-lhe as suas encomendas. A base legal é o seu pedido para criar e usar a conta (execução de contrato). O histórico de encomendas da conta é só para si: o pagamento e o estado de cada encomenda continuam a ser combinados connosco pelo WhatsApp.',
+        'Para que servem: manter o carrinho, os favoritos e a morada iguais em todos os seus dispositivos, preencher o checkout por si e mostrar-lhe as suas encomendas. A base legal é o seu pedido para criar e usar a conta (execução de contrato). O ateliê também vê as encomendas gravadas na conta (com o nome, o contacto e a morada de entrega), para as preparar e acompanhar, e pode anotar nelas o estado (por exemplo, paga ou enviada) e notas sobre o pagamento e o envio; essas anotações ficam só do lado do ateliê e são apagadas com a encomenda. O pagamento continua a ser combinado connosco pelo WhatsApp.',
         'Onde e até quando: no Supabase (Supabase Inc.), na mesma base de dados das avaliações, em Zurique (Suíça, país que a União Europeia reconhece como tendo proteção de dados adequada). Ficam guardados até apagar a conta. Cada pessoa só consegue ver e alterar os dados da sua própria conta.',
         'Entrada com e-mail: enviamos-lhe um código de uso único, sem passwords.',
         'Sessão no navegador: com sessão iniciada, o seu navegador guarda um código de sessão (localStorage), necessário para a conta funcionar — não é usado para mais nada. Ao terminar sessão é apagado, junto com o carrinho e os favoritos guardados nesse dispositivo.',

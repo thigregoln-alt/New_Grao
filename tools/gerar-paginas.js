@@ -7,6 +7,9 @@
 
    Uso:  node tools/gerar-paginas.js
          node tools/gerar-paginas.js --com-avaliacoes
+         node tools/gerar-paginas.js --apagar-paginas-antigas
+           (apaga as páginas de produtos que saíram do catálogo — o
+           workflow de publicar usa-a)
            (lê as avaliações APROVADAS do Supabase e escreve-as em HTML
            estático na ficha de cada produto — as 5 mais recentes — e no
            JSON-LD aggregateRating/review, para contarem para o Google.
@@ -142,6 +145,11 @@ function artImg(product, opts) {
 let warnings = [];
 let staticReviews = null; // preenchido por --com-avaliacoes
 function warn(msg) { warnings.push(msg); console.warn('AVISO: ' + msg); }
+
+/* --apagar-paginas-antigas: apaga as páginas de produtos que já não estão no
+   catálogo (apagados ou escondidos no backoffice) e os desenhos que deixaram
+   de ser usados. Sem a opção, só avisa (como antes). */
+const APAGAR_ANTIGAS = process.argv.includes('--apagar-paginas-antigas');
 
 /* -------------------------------------------------------------------------
    Cartão de produto (usado na loja, no destaque da Início e em "também
@@ -598,6 +606,55 @@ function regenerateShop(html) {
   warn('loja.html: composição da grelha mudou (produto novo/removido/reordenado) — grelha regenerada com novos ids internos de SVG (sem impacto visual).');
   const cardsHtml = ordered.map((p, i) => buildCard(p, { reveal: 'fade', revealIndex: i % 6, media: firstRow(i) })).join('');
   return html.slice(0, gridOpenIdx) + '<div class="grid-auto">' + cardsHtml + '</div>' + html.slice(gridEndIdx);
+}
+
+/* Botões de filtro da loja ("Todas" + uma por categoria). O static-init.js
+   liga cada botão à categoria pelo nome, por isso vêm de CATEGORIES: uma
+   categoria escondida ou com nome novo no backoffice fica certa aqui. */
+function regenerateShopFilters(html) {
+  const start = html.indexOf('<div class="filter-row"');
+  if (start === -1) { warn('loja.html: não encontrei os filtros de categoria.'); return html; }
+  const end = findBlockEnd(html, start, 'div');
+  const openTag = html.slice(start, html.indexOf('>', start) + 1);
+  const pills = ['<button class="filter-pill" type="button" aria-pressed="true">Todas</button>']
+    .concat(CATEGORIES.map((c) => '<button class="filter-pill" type="button" aria-pressed="false">' + escText(c.label) + '</button>'));
+  return html.slice(0, start) + openTag + pills.join('') + '</div>' + html.slice(end);
+}
+
+/* "Nove categorias de peças…" — o número por extenso segue CATEGORIES. */
+const NUMEROS_EXTENSO = ['Zero', 'Uma', 'Duas', 'Três', 'Quatro', 'Cinco', 'Seis', 'Sete', 'Oito', 'Nove', 'Dez', 'Onze', 'Doze'];
+function regenerateCategoryCount(html) {
+  const n = CATEGORIES.length;
+  const palavra = n < NUMEROS_EXTENSO.length ? NUMEROS_EXTENSO[n] : String(n);
+  const re = new RegExp('\\b(' + NUMEROS_EXTENSO.slice(1).join('|') + '|[0-9]+) categorias?\\b', 'gi');
+  // mantém a maiúscula/minúscula que já lá estava ("Nove categorias" / "nove categorias")
+  return html.replace(re, (m, velho) => {
+    const texto = /^[A-ZÀ-Ý]/.test(velho) ? palavra : palavra.toLowerCase();
+    return texto + (n === 1 ? ' categoria' : ' categorias');
+  });
+}
+
+/* -------------------------------------------------------------------------
+   index.html — "As nossas categorias" (uma por categoria visível)
+   ------------------------------------------------------------------------- */
+function regenerateHomeCategories(html) {
+  const start = html.indexOf('<div class="category-grid">');
+  if (start === -1) { warn('index.html: não encontrei a grelha de categorias.'); return html; }
+  const end = findBlockEnd(html, start, 'div');
+  const cards = CATEGORIES.map((c, i) => {
+    let arte = 'assets/categorias/' + c.slug + '.svg';
+    if (!fs.existsSync(rp(arte))) {
+      warn('categoria "' + c.slug + '" sem desenho em ' + arte + ' — usei o das Bíblias.');
+      arte = 'assets/categorias/biblias.svg';
+    }
+    const href = 'loja.html?categoria=' + c.slug;
+    return '<article class="product-card" data-reveal="scale" style="--reveal-index: ' + (i % 6) + ';"><div style="position:relative">' +
+      '<a class="product-card__media-link" href="' + href + '" tabindex="-1" aria-hidden="true"><div class="product-card__media">' +
+      '<img class="product-art" src="' + arte + '" width="400" height="500" alt="" loading="lazy" decoding="async"></div></a></div>' +
+      '<div class="product-card__body"><span class="product-card__cat">Categoria</span><h3 class="product-card__title"><a href="' + href + '">' + escText(c.label) + '</a></h3></div>' +
+      '<div class="product-card__footer"><a class="btn btn--outline btn--sm btn--block" href="' + href + '">Ver produtos</a></div></article>';
+  });
+  return html.slice(0, start) + '<div class="category-grid">' + cards.join('') + '</div>' + html.slice(end);
 }
 
 /* -------------------------------------------------------------------------
@@ -1189,7 +1246,14 @@ function main() {
     writeIfChanged(filePath, before, regenerateChrome(after, path.basename(filePath)));
   });
 
+  // Produto apagado ou escondido no backoffice: com --apagar-paginas-antigas
+  // (o workflow de publicar usa-o) a página sai do site; sem a opção só avisa.
   existingSlugs.filter((s) => !catalogSlugs.includes(s)).forEach((s) => {
+    if (APAGAR_ANTIGAS) {
+      fs.unlinkSync(buildProductPagePath(s));
+      console.log('Apagada: produto-' + s + '.html (o produto já não está no site).');
+      return;
+    }
     warn('página "produto-' + s + '.html" existe mas o produto já não está em products.js — não foi apagada, revê manualmente.');
   });
 
@@ -1212,8 +1276,8 @@ function main() {
       const filePath = rp(file);
       const before = readText(filePath);
       let after = before;
-      if (file === 'loja.html') after = regenerateShopJsonLd(regenerateShop(after));
-      if (file === 'index.html') after = regenerateHomeJsonLd(regenerateHeroLogo(regenerateFeatured(after)));
+      if (file === 'loja.html') after = regenerateCategoryCount(regenerateShopFilters(regenerateShopJsonLd(regenerateShop(after))));
+      if (file === 'index.html') after = regenerateHomeJsonLd(regenerateHeroLogo(regenerateHomeCategories(regenerateFeatured(after))));
       if (file === 'termos.html') after = regenerateTerms(after);
       if (file === 'trocas.html') after = regenerateTrocas(after);
       if (file === 'contacto.html') after = replaceMain(after, contactMain());
@@ -1228,6 +1292,11 @@ function main() {
     writeIfChanged(filePath, fs.existsSync(filePath) ? readText(filePath) : null, artFiles.get(name));
   });
   fs.readdirSync(rp('assets', 'art')).filter((f) => !artFiles.has(f)).forEach((f) => {
+    if (APAGAR_ANTIGAS && /^[a-z0-9-]+\.svg$/.test(f)) {
+      fs.unlinkSync(rp('assets', 'art', f));
+      console.log('Apagado: assets/art/' + f + ' (já não é usado).');
+      return;
+    }
     warn('assets/art/' + f + ' já não é usada por nenhuma página — não foi apagada, revê manualmente.');
   });
 

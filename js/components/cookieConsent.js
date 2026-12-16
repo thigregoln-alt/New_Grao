@@ -1,9 +1,11 @@
 /* ==========================================================================
    Consentimento de cookies — banner simples, sem bibliotecas externas.
-   Hoje o site não carrega nenhum script de terceiros (sem analytics/pixels),
-   mas a estrutura fica pronta: GDM.consent.isAllowed('analytics') deve ser
-   verificado por qualquer script de terceiros adicionado no futuro
-   (ver MIGRACAO-UMBRACO.md) antes de o injetar no DOM.
+   O site não carrega nenhum script de terceiros (sem Google Analytics nem
+   pixels). "Aceitar" liga só as estatísticas anónimas do próprio site
+   (js/state/destaques.js → registarPagina). A estrutura fica pronta:
+   GDM.consent.isAllowed('analytics') deve ser verificado por qualquer
+   script de terceiros adicionado no futuro (ver MIGRACAO-UMBRACO.md)
+   antes de o injetar no DOM.
    ========================================================================== */
 (function (GDM) {
   'use strict';
@@ -41,7 +43,7 @@
   function mount(root) {
     if (getChoice()) return; // já respondeu antes, não mostrar de novo
 
-    const text = el('p', { text: 'Usamos apenas o essencial para o site funcionar (carrinho, favoritos). Com a sua autorização, poderemos também usar cookies não-essenciais no futuro (ex.: estatísticas de visitas). Pode aceitar ou recusar.' });
+    const text = el('p', { text: 'Usamos o essencial para o site funcionar (carrinho, favoritos). Se aceitar, contamos também as visitas ao site de forma anónima (que páginas são vistas, de onde vêm as visitas e se é telemóvel ou computador), sem cookies de terceiros e sem saber quem é. Pode aceitar ou recusar.' });
     const acceptBtn = el('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Aceitar' });
     const rejectBtn = el('button', { class: 'btn btn--outline-light btn--sm', type: 'button', text: 'Recusar não-essenciais' });
     const linkRow = el('p', { style: 'font-size:var(--fs-xs)' }, [

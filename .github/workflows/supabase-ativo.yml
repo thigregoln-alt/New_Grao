@@ -1,0 +1,52 @@
+# =============================================================================
+# Manter o Supabase ativo.
+#
+# No plano gratuito, o Supabase PAUSA o projeto ao fim de 7 dias sem
+# atividade. Pausado, o site fica sem avaliações, sem contas, sem destaques
+# e o backoffice não abre (o resto do site continua a funcionar).
+# Este workflow faz uma leitura pequena de 3 em 3 dias, para nunca lá chegar.
+#
+# - Usa só o endereço e a chave PÚBLICA (a mesma que já está no site, em
+#   js/data/reviewsConfig.js). Não há segredos aqui.
+# - O GitHub desliga as tarefas agendadas de repositórios sem commits durante
+#   60 dias. Cada "Publicar no site" faz um commit, por isso isto só acontece
+#   se o site ficar 2 meses sem nenhuma mudança. Se acontecer, aparece um
+#   aviso no separador Actions com um botão para voltar a ligar.
+# - Se o pedido falhar (ex.: o projeto já foi pausado), o workflow fica
+#   vermelho e o GitHub manda e-mail ao dono do repositório. Nesse caso:
+#   supabase.com/dashboard → projeto → "Restore project".
+# =============================================================================
+name: Manter o Supabase ativo
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'   # às 06:17 (UTC), de 3 em 3 dias
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: supabase-ativo
+  cancel-in-progress: false
+
+jobs:
+  ler:
+    name: Leitura ao Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ler as categorias (leitura pública)
+        env:
+          SUPABASE_URL: https://umozapqpgsflrsrhpyza.supabase.co
+          CHAVE_PUBLICA: sb_publishable_MfGbK6daM8OZVEZCa2Y8TQ_TikOa927
+        run: |
+          for tentativa in 1 2 3; do
+            if curl -sf --max-time 30 "$SUPABASE_URL/rest/v1/categorias?select=slug&limit=1" -H "apikey: $CHAVE_PUBLICA" > /dev/null; then
+              echo "Supabase ativo."
+              exit 0
+            fi
+            echo "Tentativa $tentativa falhou; a tentar outra vez daqui a 30 s."
+            sleep 30
+          done
+          echo "O Supabase não respondeu. Se estiver pausado: supabase.com/dashboard -> Restore project."
+          exit 1

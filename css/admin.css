@@ -5,9 +5,12 @@
 .admin {
   margin: 0;
   min-height: 100vh;
-  background: var(--leather-900);
-  color: var(--ink-900);
-  font-family: var(--font-body);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.04), transparent 55%),
+    #3a2314;
+  color: #2e2013;
+  font-family: 'Manrope', var(--font-body);
+  font-weight: 500;
 }
 
 .admin-app {
@@ -22,26 +25,30 @@
 .admin-entrada {
   width: 100%;
   max-width: 400px;
-  background: var(--cream-050);
-  border: 1px solid var(--gold-600);
-  border-radius: 12px;
-  padding: 32px 28px;
+  background: #fffcf6;
+  border: 0;
+  border-radius: 14px;
+  padding: 36px 32px;
   box-sizing: border-box;
+  /* a costura dourada, como a placa de couro do logótipo e o painel */
+  outline: 2px dashed rgba(196, 144, 26, 0.6);
+  outline-offset: -9px;
+  box-shadow: 0 18px 50px rgba(20, 10, 4, 0.45);
 }
 
 .admin-entrada__marca {
   margin: 0 0 4px;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gold-700);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #8a6210;
 }
 
 .admin-entrada h1 {
   margin: 0 0 8px;
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  color: var(--leather-900);
+  font-weight: 400;
+  font-size: 1.75rem;
+  color: #2a180d;
 }
 
 .admin-entrada__texto {
@@ -77,23 +84,23 @@
 }
 
 .admin-campo input:focus {
-  outline: 2px solid var(--gold-500);
+  outline: 2px solid #e8b22b;
   outline-offset: 1px;
   border-color: var(--gold-600);
 }
 
 .admin-botao {
   font: inherit;
-  font-weight: 600;
+  font-weight: 800;
   padding: 11px 16px;
   border: 0;
   border-radius: 8px;
-  background: var(--leather-800);
+  background: #3a2314;
   color: var(--cream-100);
   cursor: pointer;
 }
 
-.admin-botao:hover { background: var(--leather-700); }
+.admin-botao:hover { background: #573620; }
 .admin-botao:disabled { opacity: 0.6; cursor: wait; }
 
 .admin-link {

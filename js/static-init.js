@@ -804,6 +804,8 @@
     // contas de cliente: sincroniza o carrinho/favoritos com a conta (só com sessão iniciada)
     if (GDM.conta) GDM.conta.iniciar();
     hydrateHomeDestaques();
+    // estatísticas do site (só conta com os cookies não-essenciais aceites)
+    if (GDM.destaques && GDM.destaques.registarPagina) GDM.destaques.registarPagina();
     decorateCardRatings(document);
     decorateCardBadges(document);
     rewriteLinks(document);

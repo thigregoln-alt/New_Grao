@@ -184,34 +184,17 @@ projeto e clicar em **Restore project** (demora cerca de um minuto). Há
 **90 dias** para o fazer; depois disso o projeto deixa de poder ser
 restaurado pelo painel.
 
-**Como evitar a pausa:** com visitas reais diárias ao site isto
-normalmente não acontece (cada página com avaliações faz uma leitura).
-Se o site tiver pouco movimento, há duas alternativas:
+**Como evitar a pausa:** já está feito (16/12/2026). O workflow
+`.github/workflows/supabase-ativo.yml` faz uma leitura pública de 3 em 3
+dias (só com a chave pública, sem segredos). Se o pedido falhar, o
+workflow fica vermelho e o GitHub manda e-mail ao dono do repositório.
 
-1. passar para o plano **Pro** (pago), que nunca pausa; ou
-2. criar um pedido automático de leitura a cada 3 dias com o GitHub
-   Actions. Criar o ficheiro `.github/workflows/supabase-keepalive.yml`
-   com o conteúdo abaixo (trocar o URL e a chave pelos do passo 3 — a
-   chave é a mesma chave pública que já está no site):
+O GitHub desativa as tarefas agendadas de repositórios sem commits
+durante 60 dias. Cada "Publicar no site" do backoffice faz um commit, por
+isso só acontece se o site ficar 2 meses parado. Se acontecer, aparece um
+aviso no separador **Actions** com um botão para a voltar a ativar.
 
-   ```yaml
-   name: Manter o Supabase ativo
-   on:
-     schedule:
-       - cron: '0 6 */3 * *'   # às 06:00 UTC, de 3 em 3 dias
-     workflow_dispatch:
-   jobs:
-     ping:
-       runs-on: ubuntu-latest
-       steps:
-         - run: >
-             curl -sf "https://xxxxxxxx.supabase.co/rest/v1/resumo_avaliacoes?select=produto_id&limit=1"
-             -H "apikey: sb_publishable_xxxxxxxxxxxxxxxx"
-   ```
-
-   O GitHub desativa as tarefas agendadas de repositórios sem commits
-   durante 60 dias — se isso acontecer, aparece um aviso no separador
-   **Actions** com um botão para as voltar a ativar.
+A alternativa paga é o plano **Pro**, que nunca pausa.
 
 ## 8. Testar no PC sem Supabase
 

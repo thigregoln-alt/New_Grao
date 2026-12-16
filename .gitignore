@@ -1,0 +1,3 @@
+# Painel do backoffice: é privado, vive no bucket "admin" do Supabase.
+# NUNCA pôr no GitHub (o repositório é público). Ver docs/BACKOFFICE.md.
+admin-privado/

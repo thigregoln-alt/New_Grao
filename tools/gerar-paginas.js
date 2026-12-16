@@ -1197,7 +1197,8 @@ function main() {
 
   // restantes páginas da raiz (loja, início, institucionais, legais, 404…)
   fs.readdirSync(ROOT)
-    .filter((f) => /\.html$/.test(f) && !/^produto-/.test(f))
+    // admin.html fica de fora: é feita à mão, com CSP própria (docs/BACKOFFICE.md)
+    .filter((f) => /\.html$/.test(f) && !/^produto-/.test(f) && f !== 'admin.html')
     .sort()
     .forEach((file) => {
       const filePath = rp(file);

@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="pt-PT"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Página do backoffice — NÃO é gerada por tools/gerar-paginas.js (editar à mão).
+     Aqui só existe a entrada. O painel vem do bucket privado "admin" do
+     Supabase, e só depois do 2.º fator (ver docs/BACKOFFICE.md).
+     CSP: scripts e CSS só deste site e só dos links assinados do bucket "admin". -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/sign/admin/; style-src 'self' https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/sign/admin/; img-src 'self' data:; font-src 'self'; connect-src https://umozapqpgsflrsrhpyza.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Backoffice · Atelier Grão de Mostarda</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2">
+<link rel="stylesheet" href="css/tokens.css?v=4b479d6e">
+<link rel="stylesheet" href="css/admin.css">
+<script src="js/utils/security.js?v=52347dc6" defer></script>
+<script src="js/data/reviewsConfig.js" defer></script>
+<script src="js/admin/entrada.js" defer></script>
+</head>
+<body class="admin">
+<main id="admin-app" class="admin-app">
+  <noscript><p class="admin-aviso">O backoffice precisa de JavaScript.</p></noscript>
+</main>
+</body>
+</html>

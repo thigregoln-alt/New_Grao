@@ -1,0 +1,128 @@
+/* ==========================================================================
+   Backoffice — só o ecrã de entrada (admin.html).
+   O CSS do painel está no bucket privado "admin" (painel.css).
+   ========================================================================== */
+.admin {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--leather-900);
+  color: var(--ink-900);
+  font-family: var(--font-body);
+}
+
+.admin-app {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.admin-entrada {
+  width: 100%;
+  max-width: 400px;
+  background: var(--cream-050);
+  border: 1px solid var(--gold-600);
+  border-radius: 12px;
+  padding: 32px 28px;
+  box-sizing: border-box;
+}
+
+.admin-entrada__marca {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-700);
+}
+
+.admin-entrada h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: var(--leather-900);
+}
+
+.admin-entrada__texto {
+  margin: 0 0 20px;
+  color: var(--ink-700);
+  overflow-wrap: anywhere;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ink-900);
+}
+
+.admin-campo input {
+  font: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink-900);
+}
+
+.admin-campo input:focus {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 1px;
+  border-color: var(--gold-600);
+}
+
+.admin-botao {
+  font: inherit;
+  font-weight: 600;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--leather-800);
+  color: var(--cream-100);
+  cursor: pointer;
+}
+
+.admin-botao:hover { background: var(--leather-700); }
+.admin-botao:disabled { opacity: 0.6; cursor: wait; }
+
+.admin-link {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--gold-800);
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.admin-estado { margin: 0; min-height: 1.2em; font-size: 0.9rem; }
+.admin-estado--erro { color: var(--error-600); }
+.admin-estado--info { color: var(--ink-700); }
+
+.admin-passos { margin: 0 0 16px; padding-left: 20px; color: var(--ink-700); font-size: 0.9rem; }
+.admin-passos li { margin-bottom: 6px; }
+
+.admin-qr {
+  display: block;
+  margin: 0 auto 12px;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.admin-segredo { font-size: 0.85rem; color: var(--ink-700); overflow-wrap: anywhere; margin: 0 0 16px; }
+.admin-segredo code { font-size: 0.85rem; background: var(--cream-200); padding: 2px 6px; border-radius: 4px; }
+
+.admin-aviso { color: var(--cream-100); }

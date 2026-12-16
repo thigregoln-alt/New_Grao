@@ -22,6 +22,7 @@
 # - Se ler-supabase.js ou gerar-paginas.js falharem, nada é guardado nem
 #   publicado: o site fica como estava.
 # - Só vão para o site os ficheiros do site (sem tools/, docs/, .md, .github).
+# - As ações estão fixadas pelo SHA (o "# v5" ao lado é só para ler).
 # =============================================================================
 name: Publicar site
 
@@ -52,13 +53,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Ler produtos do Supabase
         run: node tools/ler-supabase.js
@@ -81,8 +82,8 @@ jobs:
           git commit -m "Publicar: produtos do backoffice${PEDIDO:+ (pedido $PEDIDO)}"
           git push origin HEAD:main
 
-  publicar:
-    name: Publicar no GitHub Pages
+  empacotar:
+    name: Juntar os ficheiros do site
     needs: gerar
     # corre depois do "gerar" (botão) ou sozinho (push, em que o "gerar" é saltado)
     if: always() && (needs.gerar.result == 'success' || needs.gerar.result == 'skipped')
@@ -90,13 +91,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
 
@@ -110,9 +106,27 @@ jobs:
           test -f _site/index.html
           echo "Ficheiros a publicar: $(find _site -type f | wc -l)"
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: _site/
 
+  # A publicação fica num job à parte, depois de o pacote estar pronto. No mesmo
+  # job, o deploy-pages às vezes procura o pacote antes de ele aparecer e falha
+  # com "No artifacts named github-pages" (actions/deploy-pages#451).
+  publicar:
+    name: Publicar no GitHub Pages
+    needs: empacotar
+    # sem o always(), o GitHub salta este job quando o "gerar" foi saltado (push)
+    if: always() && needs.empacotar.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      actions: read   # o deploy-pages encontra o pacote pela API de artifacts
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

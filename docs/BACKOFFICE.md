@@ -5,8 +5,9 @@ Página de administração do site. Plano completo (todas as fases): doc do proj
 **Feito:**
 - **Fase 1:** entrada segura + painel com resumo.
 - **Fase 2a:** produtos no Supabase + secção Produtos no painel (ver, pesquisar, editar, criar, esconder).
+- **Fase 2b:** botão **Publicar no site** + **fotos dos produtos (máximo 5 por produto)**.
 
-**A seguir:** botão Publicar (fase 2b), fotos, encomendas, avaliações e textos.
+**A seguir:** avaliações, encomendas e textos do site.
 
 ## Como funciona a entrada
 
@@ -70,21 +71,88 @@ Página de administração do site. Plano completo (todas as fases): doc do proj
 - **Duas pessoas a editar o mesmo produto:** quem guardar em segundo recebe "foi alterado entretanto" em vez de apagar o trabalho da outra.
 - **Registo:** cada alteração fica em `privado.admin_registo`, com o valor antes e depois. O painel mostra as últimas 10.
 
-### Levar as mudanças para o site (até haver o botão Publicar)
+### Levar as mudanças para o site
 
+Normalmente: botão **Publicar no site** no topo do backoffice (ver "Publicar", abaixo).
+
+À mão, no PC (se o botão não estiver a funcionar):
 ```
 node tools/ler-supabase.js
 node tools/gerar-paginas.js
 ```
-Depois, commit e push no GitHub Desktop.
+Depois, commit e push no GitHub Desktop (o push também publica, pelo mesmo workflow).
 
 - `ler-supabase.js` lê as categorias e os produtos visíveis (com a chave pública) e escreve o `js/data/products.js`. Mostra o que mudou (`~` alterado, `+` novo, `-` saiu do site).
 - Se algo estiver mal (sem ligação, lista vazia, texto proibido…), **não escreve nada** e sai com erro.
 - Um produto escondido sai do `products.js`. A página `produto-<slug>.html` dele fica, e o gerador avisa. Apaga-se à mão, se for para sair de vez.
 
+## Fotos dos produtos (máximo 5)
+
+- No painel, ao editar um produto (depois de criado): "Fotos (x de 5)".
+  - Juntar, mudar a ordem (← →) e remover.
+  - A primeira é a principal: aparece na loja, no carrinho e nos favoritos.
+- **O máximo de 5 é garantido pelo Supabase em três sítios** (`tools/supabase-fotos.sql`):
+  1. a coluna `produtos.fotos` tem `check (cardinality(fotos) <= 5)`;
+  2. `admin_produto_fotos()` recusa mais de 5 ("Cada produto pode ter no máximo 5 fotos.");
+  3. a política do bucket recusa a 6.ª foto na pasta do produto.
+  O painel avisa antes ("cabem mais N", "Máximo de 5 fotos atingido"). Se a pessoa escolher fotos a mais, usa só as que cabem e diz quais ficaram de fora.
+- **Antes de enviar**, o painel reduz cada foto para 1600 px no lado maior e converte-a para WebP (ou JPEG, se o browser não fizer WebP, ex.: Safari antigo). Fica até 2 MB. Converter também **tira os dados EXIF** (local GPS, modelo do telemóvel). Aceita JPG, PNG e WebP.
+- **Bucket `produtos-fotos`:**
+  - é público para leitura, porque o site tem de mostrar as fotos; ninguém consegue listar o que lá está;
+  - só aceita `image/webp` e `image/jpeg` até 2 MB;
+  - nome `<código>/<uuid>.webp|.jpg`;
+  - só um admin com o 2.º fator envia ou apaga.
+- **Ficheiros perdidos:** se um envio falhar a meio, o ficheiro fica no bucket sem estar na lista. É apagado sozinho da próxima vez que alguém abre esse produto no painel (`admin_fotos_orfas`, só os com mais de 10 minutos).
+- **No site:**
+  - `tools/ler-supabase.js` põe `photos: [...]` no `products.js`, só nos produtos que têm fotos;
+  - o gerador usa as fotos nos cartões, na galeria (uma miniatura por foto) e no JSON-LD;
+  - sem fotos, fica a ilustração SVG de sempre;
+  - a CSP de todas as páginas deixa carregar imagens **só** de `.../storage/v1/object/public/produtos-fotos/`.
+
+## Publicar no site
+
+Botão **"Publicar no site"** no topo do backoffice. Ao lado mostra "Há alterações por publicar" ou "Tudo publicado".
+
+**Como funciona:**
+1. O painel chama a Edge Function `publicar` (`supabase/functions/publicar/index.ts`).
+2. A função confirma na base de dados que quem chama é admin com o 2.º fator (`admin_publicacao_pedir`) e regista o pedido. No máximo 1 pedido por minuto.
+3. A função pede ao GitHub para correr o workflow `.github/workflows/publicar.yml`. Para isso usa o token secreto `GITHUB_PUBLICAR_TOKEN`, que nunca sai do Supabase.
+4. O workflow corre `tools/ler-supabase.js` e `tools/gerar-paginas.js`, faz commit no `main` (se houver mudanças) e publica no GitHub Pages.
+5. O painel vai perguntando como está e mostra "Publicado às HH:MM" ou "A publicação falhou". Demora 1 a 3 minutos.
+
+**Porquê o workflow publica:** segundo a documentação do GitHub, um commit feito por um Action com o `GITHUB_TOKEN` não faz o Pages atualizar quando o site publica "a partir do branch". Por isso o site passa a ser publicado **sempre** por este workflow: no botão e em cada push para o `main`.
+
+**Segurança:**
+- O workflow tem permissões mínimas por job.
+- O número do pedido só entra como variável de ambiente e só se forem algarismos.
+- Se a leitura ou o gerador falharem, nada é guardado nem publicado.
+- Vão para o site **só** os ficheiros guardados no git, sem `tools/`, `docs/`, `supabase/`, `.github/` nem `.md`. Antes, com "Deploy from a branch", estes ficheiros também estavam acessíveis no site.
+
+### Pôr o Publicar a funcionar (uma vez)
+
+1. **GitHub → repo New_Grao → Settings → Pages → Build and deployment → Source: "GitHub Actions".**
+   - Confirmar que o domínio personalizado continua `graodemostardaegc.com` e que "Enforce HTTPS" está ligado.
+2. **Juntar o PR** com o workflow ao `main`. O push corre o workflow e publica.
+   - Confirmar em **Actions** que "Publicar site" ficou verde e que o site abre.
+3. **Criar o token** (GitHub → foto do perfil → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token):
+   - Nome: `backoffice-publicar`.
+   - Expiration: 1 ano. **Pôr um lembrete para renovar.**
+   - Repository access: **Only select repositories → New_Grao**.
+   - Permissions → Repository permissions → **Actions: Read and write**. Mais nada; o "Metadata: Read" é posto sozinho.
+   - Generate token e copiar.
+4. **Guardar o token no Supabase:** Supabase → Edge Functions → **Secrets** → Add new secret.
+   - Nome `GITHUB_PUBLICAR_TOKEN`.
+   - Valor: o token.
+   - **Não colar o token em mais lado nenhum** (nem no chat, nem no repo, nem num ficheiro).
+5. **Testar:** backoffice → mudar o stock de um produto → "Publicar no site" → esperar "Publicado às…" → ver o site.
+
+**Quando o token expirar,** o botão diz "O GitHub não aceitou o pedido". Basta criar um token novo (passo 3) e substituir o segredo (passo 4).
+
 ## Mudar o painel
 
-Editar `admin-privado/painel.js` ou `painel.css` → Storage → `admin` → apagar o antigo e enviar o novo (ou "Replace"). Não é preciso push. Entrar de novo para ver.
+Editar `admin-privado/painel.js` ou `painel.css` → Supabase → Storage → `admin` → apagar o antigo e enviar o novo (ou "Replace"). Não é preciso push. Entrar de novo para ver.
+
+O painel usa funções que estão no `js/admin/entrada.js` (público). Se o painel novo precisar de uma função nova da entrada, primeiro faz-se push da entrada e só depois se envia o painel. Se a entrada for antiga, o painel mostra "Recarregue a página" em vez de partir.
 
 ## Problemas
 

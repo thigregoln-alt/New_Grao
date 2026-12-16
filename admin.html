@@ -5,7 +5,7 @@
      Aqui só existe a entrada. O painel vem do bucket privado "admin" do
      Supabase, e só depois do 2.º fator (ver docs/BACKOFFICE.md).
      CSP: scripts e CSS só deste site e só dos links assinados do bucket "admin". -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/sign/admin/; style-src 'self' https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/sign/admin/; img-src 'self' data:; font-src 'self'; connect-src https://umozapqpgsflrsrhpyza.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/sign/admin/; style-src 'self' https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/sign/admin/; img-src 'self' data: https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/public/produtos-fotos/; font-src 'self'; connect-src https://umozapqpgsflrsrhpyza.supabase.co; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Backoffice · Atelier Grão de Mostarda</title>

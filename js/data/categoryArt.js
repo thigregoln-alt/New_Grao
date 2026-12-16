@@ -100,7 +100,22 @@
   }
 
   /** Composição completa usada em cartões de produto e galeria. */
+  /* Só aceita fotos do bucket "produtos-fotos" do Supabase (é o que
+     tools/ler-supabase.js escreve em products.js). */
+  const RE_FOTO = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/produtos-fotos\/[a-z0-9]{2,4}-[0-9]{2,3}\/[0-9a-f-]{36}\.(webp|jpg)$/;
+
+  /** URL da foto n.º i do produto (0 = principal), ou '' se não tiver. */
+  function productPhoto(product, i) {
+    const foto = product && Array.isArray(product.photos) ? product.photos[i || 0] : '';
+    return typeof foto === 'string' && RE_FOTO.test(foto) ? foto : '';
+  }
+
   function productArt(product) {
+    // com foto real: <img> (as regras de fotografia do CSS aplicam-se, ver overrides.css)
+    const foto = productPhoto(product, 0);
+    if (foto) {
+      return '<img class="product-photo" src="' + GDM.security.escapeHTML(foto) + '" alt="' + GDM.security.escapeHTML(product.name) + '" width="400" height="500" loading="lazy" decoding="async">';
+    }
     const bg = CATEGORY_BG[Math.abs(hash(product.slug)) % CATEGORY_BG.length];
     const pid = GDM.security.escapeHTML(product.slug);
     const gid = M.uid('artBg');
@@ -143,5 +158,5 @@
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
-  GDM.categoryArt = { categoryIconSvg, productArt };
+  GDM.categoryArt = { categoryIconSvg, productArt, productPhoto };
 })(window.GDM = window.GDM || {});

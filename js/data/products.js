@@ -27,6 +27,8 @@
     { slug: 'cadernos-a5', label: 'Cadernos Personalizados A5', short: 'Cadernos de bolso A5 para orações e apontamentos.' },
   ];
 
+  /* Gerado por tools/ler-supabase.js a partir do Supabase (backoffice).
+     Não editar à mão: mudar no backoffice e correr o script outra vez. */
   const RAW_PRODUCTS = [
     /* ---------------- Bíblias ---------------- */
     {

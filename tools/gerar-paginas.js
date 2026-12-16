@@ -131,6 +131,11 @@ function artPath(product, variant) {
 function artImg(product, opts) {
   opts = opts || {};
   const loading = opts.priority ? ' loading="eager" fetchpriority="high"' : (opts.eager ? '' : ' loading="lazy"');
+  // produto com fotos (backoffice): foto real em vez da ilustração. opts.foto = n.º da foto (0 = principal)
+  const foto = GDM.categoryArt.productPhoto(product, opts.foto || 0);
+  if (foto && !opts.variant) {
+    return '<img class="product-photo" src="' + escAttr(foto) + '" width="400" height="500" alt="' + escAttr(product.name) + '"' + loading + ' decoding="async">';
+  }
   return '<img class="product-art" src="' + artPath(product, opts.variant) + '" width="400" height="500" alt="' + escAttr(product.name) + ' — pré-visualização ilustrada"' + loading + ' decoding="async">';
 }
 
@@ -276,7 +281,7 @@ function regenerateProductPage(product, existingHtml) {
   const productLd = {
     '@context': 'https://schema.org', '@type': 'Product',
     name: product.name, description: product.description,
-    image: SITE_URL + '/assets/og-image.png', category: product.categoryLabel,
+    image: (product.photos && product.photos.length) ? product.photos.slice() : SITE_URL + '/assets/og-image.png', category: product.categoryLabel,
     offers: {
       '@type': 'Offer', priceCurrency: 'EUR', price: product.price.toFixed(2),
       availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -560,7 +565,9 @@ function buildNewProductPage(product, donorSlug) {
 }
 
 function regenerateGallery(html, product) {
-  const variants = ['', 'b', 'c'];
+  // com fotos: uma miniatura por foto (até 5); sem fotos: as 3 ilustrações de sempre
+  const fotos = (product.photos || []).filter((f, i) => GDM.categoryArt.productPhoto(product, i));
+  const variants = fotos.length ? fotos.map((f, i) => i) : ['', 'b', 'c'];
   const mainStart = html.indexOf('<div class="product-gallery__main">');
   const mainEnd = findBlockEnd(html, mainStart, 'div');
   const mainBlock = '<div class="product-gallery__main">' + artImg(product, { priority: true }) + '</div>';
@@ -568,7 +575,7 @@ function regenerateGallery(html, product) {
   const thumbsStart = html.indexOf('<div class="product-gallery__thumbs">');
   const thumbsEnd = findBlockEnd(html, thumbsStart, 'div');
   const thumbsInner = variants.map((v, idx) =>
-    '<button type="button" aria-current="' + (idx === 0 ? 'true' : 'false') + '" aria-label="Ver imagem ' + (idx + 1) + ' de ' + escAttr(product.name) + '">' + artImg(product, { variant: v, eager: true }) + '</button>'
+    '<button type="button" aria-current="' + (idx === 0 ? 'true' : 'false') + '" aria-label="Ver imagem ' + (idx + 1) + ' de ' + escAttr(product.name) + '">' + artImg(product, fotos.length ? { foto: v, eager: true } : { variant: v, eager: true }) + '</button>'
   ).join('');
   const thumbsBlock = '<div class="product-gallery__thumbs">' + thumbsInner + '</div>';
 
@@ -1004,6 +1011,7 @@ function headAssets(scripts) {
    das avaliações quando js/data/reviewsConfig.js tiver o url preenchido. */
 function cspContent() {
   let supabase = '';
+  let fotos = ''; // fotos dos produtos (bucket público "produtos-fotos", só esta pasta)
   const cfgPath = rp('js', 'data', 'reviewsConfig.js');
   if (fs.existsSync(cfgPath)) {
     const ctx = { window: { GDM: {} } };
@@ -1011,14 +1019,14 @@ function cspContent() {
     vm.runInContext(fs.readFileSync(cfgPath, 'utf8'), ctx, { filename: 'js/data/reviewsConfig.js' });
     const url = (ctx.window.GDM.reviewsConfig && ctx.window.GDM.reviewsConfig.url) || '';
     const m = String(url).match(/^https:\/\/[a-z0-9-]+\.supabase\.co/);
-    if (m) supabase = ' ' + m[0];
+    if (m) { supabase = ' ' + m[0]; fotos = ' ' + m[0] + '/storage/v1/object/public/produtos-fotos/'; }
     else if (url) warn('reviewsConfig.url não parece um URL do Supabase (https://<projeto>.supabase.co) — ficou fora da CSP.');
   }
   /* http://127.0.0.1:54321 = modo de teste das avaliações (tools/mock-supabase.js).
      127.0.0.1 é sempre o próprio PC de quem visita: não abre ligação a
      nenhum servidor de fora, e js/state/reviews.js só o usa com a página
      aberta em 127.0.0.1/localhost e sem Supabase configurado. */
-  return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'" + supabase + " http://127.0.0.1:54321; object-src 'none'; base-uri 'self'; form-action 'self'";
+  return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" + fotos + "; font-src 'self'; connect-src 'self'" + supabase + " http://127.0.0.1:54321; object-src 'none'; base-uri 'self'; form-action 'self'";
 }
 let cspCache = null;
 

@@ -114,6 +114,10 @@ pré-renderizado nas próprias páginas.
 **Desde 16/12/2026 os produtos vêm do backoffice** (Supabase, ver `docs/BACKOFFICE.md`):
 `node tools/ler-supabase.js` escreve `js/data/products.js` a partir do Supabase e só
 depois se corre o gerador. Não editar os produtos à mão em `products.js`.
+O botão "Publicar no site" do backoffice faz isto sozinho (workflow
+`.github/workflows/publicar.yml`), e o mesmo workflow publica cada push no
+GitHub Pages. Produtos com fotos (máximo 5, bucket `produtos-fotos` do
+Supabase) mostram as fotos em vez da ilustração SVG.
 
 Como o conteúdo dos produtos está pré-renderizado, mudar um preço ou texto
 em `js/data/products.js` não muda sozinho o HTML. O script

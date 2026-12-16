@@ -41,14 +41,15 @@ Página de administração do site. Plano completo (todas as fases): doc do proj
 
 1. **SQL:** `tools/supabase-admin.sql` já foi aplicado no projeto `grao-de-mostarda` (16/12/2026). Se for preciso outra vez: SQL Editor → colar → Run. Pode correr-se mais de uma vez.
 2. **2.º fator ligado:** Supabase → Authentication → Multi-Factor → **TOTP: Enabled** (costuma vir ligado).
-3. **Enviar o painel:** Supabase → Storage → bucket `admin` → Upload → `admin-privado/painel.js` e `admin-privado/painel.css`. Os nomes têm de ser exatamente estes.
-4. **Criar o admin:** a pessoa entra uma vez em `conta.html` (para a conta existir). Depois, no SQL Editor:
+3. **Enviar o painel:** já está feito (16/12/2026). Para mudar: Supabase → Storage → bucket `admin` → Upload → `admin-privado/painel.js` e `admin-privado/painel.css`. Os nomes têm de ser exatamente estes.
+4. **Criar o admin (convite):** no SQL Editor:
    ```sql
-   insert into privado.admins (utilizador, nome)
-   select id, 'Nome' from auth.users where email = 'email@exemplo.com'
-   on conflict (utilizador) do nothing;
+   insert into privado.admins_convites (email, nome)
+   values ('email@exemplo.com', 'Nome') on conflict (email) do nothing;
    ```
-5. **Primeira entrada:** abrir `admin.html` → e-mail → código → ler o QR com a app → código da app. **Fazer isto logo a seguir ao passo 4.** Até a app estar ligada, quem tiver acesso a esse e-mail podia ligar a app dele.
+   A pessoa entra uma vez em `conta.html` com esse e-mail (para a conta existir) e depois em `admin.html`. Na primeira entrada fica admin e o convite é apagado.
+   Convites já feitos (16/12/2026): `graodemostarda.site@gmail.com` (Thiago, teste) e `ateliergraodemostarda176@gmail.com` (Atelier).
+5. **Primeira entrada:** abrir `admin.html` → e-mail → código → ler o QR com a app → código da app. **Fazer isto logo.** Até a app estar ligada, quem tiver acesso a esse e-mail podia ligar a app dele.
 6. **GitHub Desktop:** confirmar que `admin-privado/` **não** aparece nas alterações antes do commit.
 
 ## Mudar o painel
@@ -58,7 +59,7 @@ Editar `admin-privado/painel.js` ou `painel.css` → Storage → `admin` → apa
 ## Problemas
 
 - **"Não foi possível abrir o painel"**: os ficheiros não estão no bucket, os nomes estão errados, ou o tipo está errado. Em Storage, o `painel.js` tem de ter `text/javascript` ou `application/javascript` e o `painel.css` tem de ter `text/css`.
-- **"Esta conta não tem acesso"**: falta a linha em `privado.admins` (passo 4).
+- **"Esta conta não tem acesso"**: não há convite nem linha em `privado.admins` para esse e-mail (passo 4).
 - **A dona perdeu o telemóvel / a app:** apagar o 2.º fator dela no SQL Editor. Na próxima entrada aparece outra vez o QR:
   ```sql
   delete from auth.mfa_factors

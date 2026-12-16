@@ -52,7 +52,7 @@
         el('small', { text: 'Atendimento personalizado · normalmente em menos de 24 horas úteis' }),
       ]),
       el('blockquote', { class: 'contact-v5__verse' }, [
-        document.createTextNode('"' + GDM.content.BRAND.verse.slice(0, 108) + '…"'),
+        document.createTextNode('"' + GDM.content.BRAND.verse + '"'),
         el('cite', { text: GDM.content.BRAND.verseRef }),
       ]),
       el('div', { class: 'contact-v5__methods' }, [

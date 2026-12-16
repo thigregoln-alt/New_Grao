@@ -16,6 +16,15 @@
      sem identificar ninguém. SÓ conta quem ACEITOU os cookies
      não-essenciais; quem ainda não respondeu conta só depois de aceitar.
 
+   O que NÃO conta (para os números serem reais):
+     - robôs e browsers automáticos (aqui e outra vez na base de dados);
+     - o site aberto no próprio computador (127.0.0.1 / localhost — testes);
+     - os aparelhos de quem gere o site: ao entrar no backoffice
+       (admin.html) fica marcado "nao_contar" neste navegador;
+     - páginas pré-carregadas pelo browser que a pessoa nunca chegou a ver
+       e separadores abertos em segundo plano (só contam quando aparecem).
+   A base de dados também não conta o mesmo F5 duas vezes em 30 minutos.
+
    Usa a mesma ligação ao Supabase que as avaliações (js/state/reviews.js),
    incluindo o modo de teste local (tools/mock-supabase.js).
    ========================================================================== */
@@ -32,17 +41,43 @@
     return !!(GDM.reviews && GDM.reviews.configurado());
   }
 
+  // visitas que não devem entrar nos números (ver o topo do ficheiro)
+  function naoContar() {
+    if (navigator.webdriver || ROBO.test(navigator.userAgent || '')) return true;
+    const host = window.location.hostname;
+    if (!host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]') return true;
+    return GDM.storage.read('nao_contar', function (v) { return v === true; }) === true;
+  }
+
+  // corre fn só quando a página está mesmo à frente da pessoa
+  function quandoVisivel(fn) {
+    if (document.prerendering) {
+      document.addEventListener('prerenderingchange', function () { quandoVisivel(fn); }, { once: true });
+      return;
+    }
+    if (document.visibilityState === 'hidden') {
+      document.addEventListener('visibilitychange', function mudou() {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', mudou);
+        fn();
+      });
+      return;
+    }
+    fn();
+  }
+
   function registar(produtoId) {
-    if (!ligado() || !GDM.catalog.getById(produtoId)) return;
-    if (navigator.webdriver || ROBO.test(navigator.userAgent || '')) return;
+    if (!ligado() || !GDM.catalog.getById(produtoId) || naoContar()) return;
     // o aviso de cookies diz que as estatísticas de visitas se podem recusar: quem recusou não conta
     const escolha = GDM.consent && GDM.consent.getChoice();
     if (escolha && escolha.status === 'rejected') return;
-    GDM.reviews.pedido('rpc/registar_visualizacao', {
-      metodo: 'POST',
-      cabecalhos: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      corpo: JSON.stringify({ produto: produtoId }),
-    }); // o resultado não interessa: se falhar, esta visita só não conta
+    quandoVisivel(function () {
+      GDM.reviews.pedido('rpc/registar_visualizacao', {
+        metodo: 'POST',
+        cabecalhos: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        corpo: JSON.stringify({ produto: produtoId }),
+      }); // o resultado não interessa: se falhar, esta visita só não conta
+    });
   }
 
   /** -> Promise de um array de ids (pode ser vazio). Nunca rejeita. */
@@ -113,15 +148,18 @@
     const pagina = nomeDaPagina();
     if (!pagina) return;
     paginaContada = true;
-    GDM.reviews.pedido('rpc/registar_pagina', {
-      metodo: 'POST',
-      cabecalhos: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      corpo: JSON.stringify({ pagina: pagina, origem: origemDaVisita(), dispositivo: tipoDeAparelho() }),
-    }); // se falhar, esta visita só não conta
+    const origem = origemDaVisita();   // lido já: o referrer não muda, mas assim fica claro
+    quandoVisivel(function () {
+      GDM.reviews.pedido('rpc/registar_pagina', {
+        metodo: 'POST',
+        cabecalhos: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        corpo: JSON.stringify({ pagina: pagina, origem: origem, dispositivo: tipoDeAparelho() }),
+      }); // se falhar, esta visita só não conta
+    });
   }
 
   function registarPagina() {
-    if (!ligado() || navigator.webdriver || ROBO.test(navigator.userAgent || '')) return;
+    if (!ligado() || naoContar()) return;
     const escolha = GDM.consent && GDM.consent.getChoice();
     if (escolha) {
       if (escolha.status === 'accepted') enviarPagina();

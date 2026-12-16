@@ -176,6 +176,28 @@ O gerador (`tools/gerar-paginas.js`) passou a fazer, a partir das categorias: os
 - **Design novo do painel e do ecrã de entrada:** couro com uma costura dourada, papel claro, letra Manrope (a do site). Só CSS: `painel.css` (privado) e `css/admin.css`.
 - **Supabase sempre ligado:** `.github/workflows/supabase-ativo.yml` faz uma leitura pública de 3 em 3 dias, para o plano gratuito não pausar o projeto (pausa ao fim de 7 dias sem atividade).
 
+## Estatísticas sem números falsos e encomendas com preços reais (16/12/2026)
+
+Já aplicado no Supabase (migrações `estatisticas_reais_*`).
+
+**O que deixou de contar nas Estatísticas e nos Destaques:**
+- pedidos feitos fora de uma página do site (curl, Python, scripts a chamar a API diretamente). A base de dados exige que o pedido venha do site (`Origin` ou `Referer`) e de um browser (`user-agent`). Ver `privado.ligacao_do_site()` em `tools/supabase-destaques.sql`;
+- robôs (Google, Lighthouse, Playwright, Selenium…), também na base de dados e não só no browser;
+- o site aberto em `127.0.0.1`/`localhost` (testes);
+- **quem gere o site**: ao entrar no backoffice, o aparelho fica marcado (`gdm:nao_contar` no localStorage). Cada aparelho tem de entrar no backoffice uma vez. Para voltar a contar, apagar os dados do site nesse browser;
+- F5 e "voltar atrás": a mesma página pela mesma ligação só conta 1 vez em 30 minutos;
+- páginas pré-carregadas pelo browser e separadores em segundo plano que a pessoa nunca chegou a ver;
+- mais de 100 páginas por ligação e por dia; mais de 3000 visitantes num dia (travão de emergência).
+
+**Outras correções:**
+- os dias são os de Portugal (antes eram UTC: entre a meia-noite e a 1h de verão, as visitas iam para o dia errado);
+- IPv6: o mesmo telemóvel muda a parte final do endereço a toda a hora; agora conta pela rede (/64), por isso não vira várias pessoas;
+- nos totais, encomendas canceladas e avaliações rejeitadas (spam) não contam.
+
+**Encomendas:** antes de gravar, a base de dados (`encomendas_calcular()` em `tools/supabase-contas.sql`) troca o nome e o preço de cada artigo pelos de `public.produtos`, recusa produtos que não existem e quantidades fora de 1–20, e calcula subtotal, portes e total com os valores de "envios". Assim ninguém com conta grava uma encomenda de 0,01 € (ou de 99 999 €) pela consola.
+
+**O que continua possível:** alguém que falsifique os cabeçalhos de propósito e use muitos IPs diferentes ainda consegue somar algumas visitas (cada IP no máximo 100 páginas/dia). Para isso já não há forma sem um serviço anti-robôs (ex.: Cloudflare Turnstile).
+
 ## Mudar o painel
 
 Editar `admin-privado/painel.js` ou `painel.css` → Supabase → Storage → `admin` → apagar o antigo e enviar o novo (ou "Replace"). Não é preciso push. Entrar de novo para ver.

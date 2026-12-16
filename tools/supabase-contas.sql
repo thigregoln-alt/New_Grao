@@ -202,6 +202,74 @@ create trigger encomendas_limite before insert on public.encomendas
   for each row execute function public.encomendas_limite();
 
 -- --------------------------------------------------------------------------
+-- 6b. Preços, quantidades e totais vêm SEMPRE da base de dados.
+--     O browser manda o preço de cada artigo, o subtotal, os portes e o
+--     total, mas qualquer pessoa com conta consegue mandar o que quiser
+--     pela consola (ex.: preço 0,01 €, quantidade -1, total 99 999 €).
+--     Isso estragava as Estatísticas e os avisos do backoffice. Por isso,
+--     antes de gravar:
+--       - cada artigo tem de ser um produto que existe, com quantidade
+--         inteira de 1 a 20 (o mesmo limite do carrinho);
+--       - o nome e o preço são os de public.produtos (o que vier do
+--         browser é ignorado);
+--       - subtotal, portes e total são calculados aqui, com os valores de
+--         "envios" em public.conteudo (backoffice → Textos do site).
+--     Precisa de public.produtos (supabase-produtos.sql) e public.conteudo
+--     (supabase-textos.sql).
+-- --------------------------------------------------------------------------
+create or replace function public.encomendas_calcular()
+returns trigger
+language plpgsql
+security definer   -- lê todos os produtos e o "envios", mesmo os escondidos
+set search_path = ''
+as $$
+declare
+  i          jsonb;
+  qtd        int;
+  prod       record;
+  artigos    jsonb := '[]'::jsonb;
+  soma       numeric := 0;
+  envios     jsonb;
+  preco_env  numeric;
+  gratis     numeric;
+begin
+  for i in select value from jsonb_array_elements(new.itens) loop
+    if jsonb_typeof(i) <> 'object'
+       or jsonb_typeof(i -> 'produto') <> 'string'
+       or coalesce(i ->> 'quantidade', '') !~ '^[0-9]{1,2}$' then
+      raise exception 'Encomenda inválida.' using errcode = 'P0001', hint = 'encomenda_invalida';
+    end if;
+    qtd := (i ->> 'quantidade')::int;
+    if qtd < 1 or qtd > 20 then
+      raise exception 'Encomenda inválida.' using errcode = 'P0001', hint = 'encomenda_invalida';
+    end if;
+    select p.id, p.nome, p.preco into prod from public.produtos p where p.id = i ->> 'produto';
+    if not found then
+      raise exception 'Encomenda inválida.' using errcode = 'P0001', hint = 'encomenda_invalida';
+    end if;
+    artigos := artigos || jsonb_build_array(jsonb_build_object(
+      'produto', prod.id, 'nome', prod.nome, 'quantidade', qtd, 'preco', prod.preco));
+    soma := soma + prod.preco * qtd;
+  end loop;
+
+  select c.valor into envios from public.conteudo c where c.chave = 'envios';
+  preco_env := coalesce((envios ->> 'preco')::numeric, 4.90);
+  gratis    := coalesce((envios ->> 'gratis_a_partir')::numeric, 50);
+
+  new.itens    := artigos;
+  new.subtotal := round(soma, 2);
+  new.portes   := case when soma >= gratis then 0 else round(preco_env, 2) end;
+  new.total    := new.subtotal + new.portes;
+  return new;
+end;
+$$;
+revoke execute on function public.encomendas_calcular() from public, anon, authenticated;
+
+drop trigger if exists encomendas_calcular on public.encomendas;
+create trigger encomendas_calcular before insert on public.encomendas
+  for each row execute function public.encomendas_calcular();
+
+-- --------------------------------------------------------------------------
 -- 7. Apagar a minha conta: apaga a conta de quem está com sessão iniciada
 --    e, em cascata (on delete cascade), o perfil, o carrinho, os favoritos
 --    e as encomendas. Só pode apagar a PRÓPRIA conta.

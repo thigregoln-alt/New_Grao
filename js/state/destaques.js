@@ -10,6 +10,12 @@
      página; sem configuração, com erro ou sem visitas suficientes devolve
      uma lista vazia e o site fica sem selos.
 
+   - registarPagina(): estatísticas do site (backoffice → Estatísticas,
+     tools/supabase-estatisticas.sql). Conta a página aberta, de onde a
+     pessoa veio (Google, Instagram…) e o tipo de aparelho — sem cookies e
+     sem identificar ninguém. SÓ conta quem ACEITOU os cookies
+     não-essenciais; quem ainda não respondeu conta só depois de aceitar.
+
    Usa a mesma ligação ao Supabase que as avaliações (js/state/reviews.js),
    incluindo o modo de teste local (tools/mock-supabase.js).
    ========================================================================== */
@@ -60,5 +66,70 @@
     return pedidoLista;
   }
 
-  GDM.destaques = { QUANTOS: QUANTOS, registar: registar, lista: lista };
+  /* ---------------------------------------------------------------------
+     Estatísticas do site (só com os cookies não-essenciais aceites)
+     --------------------------------------------------------------------- */
+  // a mesma lista de tools/supabase-estatisticas.sql (o resto conta como "outro")
+  const ORIGENS = [
+    [/(^|\.)google\./, 'google'],
+    [/(^|\.)bing\.com$/, 'bing'],
+    [/(^|\.)instagram\.com$/, 'instagram'],
+    [/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/, 'facebook'],
+    [/(^|\.)(whatsapp\.com|wa\.me)$/, 'whatsapp'],
+    [/(^|\.)tiktok\.com$/, 'tiktok'],
+    [/(^|\.)pinterest\./, 'pinterest'],
+    [/(^|\.)(youtube\.com|youtu\.be)$/, 'youtube'],
+    [/(^|\.)(mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com)$/, 'email'],
+  ];
+  let paginaContada = false;
+
+  function origemDaVisita() {
+    let host = '';
+    try { host = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) { host = ''; }
+    if (!host) return 'direto';
+    if (host === window.location.hostname) return 'interno';
+    for (let i = 0; i < ORIGENS.length; i++) if (ORIGENS[i][0].test(host)) return ORIGENS[i][1];
+    return 'outro';
+  }
+
+  function tipoDeAparelho() {
+    const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const lado = Math.min(window.screen.width || 0, window.screen.height || 0);
+    if (toque && lado < 600) return 'telemovel';
+    if (toque && lado < 1100) return 'tablet';
+    return 'computador';
+  }
+
+  /** "/loja" -> "loja", "/" -> "inicio", ficha de produto -> "produto-<slug>" */
+  function nomeDaPagina() {
+    const marca = document.body.getAttribute('data-gdm-page') || '';
+    let nome = marca === '/' ? 'inicio' : marca.replace(/^\//, '');
+    if (marca === 'produto') nome = (window.location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+    return /^[a-z0-9-]{1,90}$/.test(nome) ? nome : '';
+  }
+
+  function enviarPagina() {
+    if (paginaContada) return;
+    const pagina = nomeDaPagina();
+    if (!pagina) return;
+    paginaContada = true;
+    GDM.reviews.pedido('rpc/registar_pagina', {
+      metodo: 'POST',
+      cabecalhos: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      corpo: JSON.stringify({ pagina: pagina, origem: origemDaVisita(), dispositivo: tipoDeAparelho() }),
+    }); // se falhar, esta visita só não conta
+  }
+
+  function registarPagina() {
+    if (!ligado() || navigator.webdriver || ROBO.test(navigator.userAgent || '')) return;
+    const escolha = GDM.consent && GDM.consent.getChoice();
+    if (escolha) {
+      if (escolha.status === 'accepted') enviarPagina();
+      return;
+    }
+    // ainda não respondeu ao aviso de cookies: conta só se aceitar
+    if (GDM.bus && GDM.bus.on) GDM.bus.on('consent:change', function (v) { if (v && v.status === 'accepted') enviarPagina(); });
+  }
+
+  GDM.destaques = { QUANTOS: QUANTOS, registar: registar, lista: lista, registarPagina: registarPagina };
 })(window.GDM = window.GDM || {});

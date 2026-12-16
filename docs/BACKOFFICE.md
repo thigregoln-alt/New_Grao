@@ -167,6 +167,15 @@ O gerador (`tools/gerar-paginas.js`) passou a fazer, a partir das categorias: os
 
 **Encomendas de quem compra sem conta** continuam a não ser gravadas (só WhatsApp/e-mail). Para as ver no backoffice era preciso gravá-las e mudar a Política de Privacidade. Fica por decidir.
 
+## Fase 4: avisos, estatísticas, ajuda e design (16/12/2026)
+
+- **Avisos de coisas novas:** com o painel aberto, de minuto a minuto pergunta (`admin_avisos`) se há encomendas novas ou avaliações por aprovar. Mostra o número no menu e no título do separador, e um aviso no canto quando chega uma nova. Não há e-mail (decisão do Thiago). A verificação não conta como "mexer": a saída aos 15 minutos parado continua igual.
+- **Estatísticas** (`tools/supabase-estatisticas.sql`): o site conta as páginas abertas, de onde vem a visita (Google, Instagram, WhatsApp…) e o tipo de aparelho, **só de quem carregou em "Aceitar" no aviso de cookies** (`js/state/destaques.js` → `registarPagina`). Não usa cookies nem guarda o IP. Fica um resumo da ligação até ao fim do dia (apagado às 00:05 pelo pg_cron) e só totais por dia (no máximo 400 dias), em tabelas do esquema `privado`. Robôs e navegadores automáticos não contam. A Política de Privacidade (secção "Cookies e estatísticas de visitas") e o texto do aviso de cookies foram atualizados.
+- **Estrelas no Google:** o workflow de publicar corre o gerador com `--com-avaliacoes`. Aprovar, rejeitar ou apagar uma avaliação passa a contar como "Há alterações por publicar". Se o Supabase não responder, as avaliações nas páginas ficam como estavam.
+- **Ajuda:** secção com instruções para a dona (texto em `AJUDA`, no `painel.js`).
+- **Design novo do painel e do ecrã de entrada:** couro com uma costura dourada, papel claro, letra Manrope (a do site). Só CSS: `painel.css` (privado) e `css/admin.css`.
+- **Supabase sempre ligado:** `.github/workflows/supabase-ativo.yml` faz uma leitura pública de 3 em 3 dias, para o plano gratuito não pausar o projeto (pausa ao fim de 7 dias sem atividade).
+
 ## Mudar o painel
 
 Editar `admin-privado/painel.js` ou `painel.css` → Supabase → Storage → `admin` → apagar o antigo e enviar o novo (ou "Replace"). Não é preciso push. Entrar de novo para ver.

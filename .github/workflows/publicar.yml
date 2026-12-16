@@ -66,7 +66,9 @@ jobs:
         run: node tools/ler-supabase.js
 
       - name: Gerar páginas
-        run: node tools/gerar-paginas.js --apagar-paginas-antigas
+        # --com-avaliacoes: as estrelas e as últimas avaliações aprovadas ficam
+        # escritas nas páginas dos produtos (e no JSON-LD que o Google lê)
+        run: node tools/gerar-paginas.js --apagar-paginas-antigas --com-avaliacoes
 
       - name: Guardar no main
         env:

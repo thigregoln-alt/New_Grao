@@ -118,6 +118,10 @@ O botão "Publicar no site" do backoffice faz isto sozinho (workflow
 `.github/workflows/publicar.yml`), e o mesmo workflow publica cada push no
 GitHub Pages. Produtos com fotos (máximo 5, bucket `produtos-fotos` do
 Supabase) mostram as fotos em vez da ilustração SVG.
+O mesmo script escreve os blocos `BRAND`, `LEGAL` e `SHIPPING_INFO` de
+`js/data/content.js` a partir da tabela `conteudo` (backoffice → Textos do
+site): não os editar à mão. Os botões de filtro da loja e a grelha de
+categorias da página inicial vêm de `CATEGORIES`.
 
 Como o conteúdo dos produtos está pré-renderizado, mudar um preço ou texto
 em `js/data/products.js` não muda sozinho o HTML. O script

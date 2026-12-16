@@ -5,9 +5,10 @@
 #   1. push para o main (o Thiago faz push no GitHub Desktop) -> publica o
 #      que está no main, tal como está.
 #   2. botão "Publicar" do backoffice (workflow_dispatch, chamado pela Edge
-#      Function "publicar") -> primeiro lê os produtos do Supabase
-#      (tools/ler-supabase.js), gera as páginas (tools/gerar-paginas.js),
-#      guarda o commit no main, e só depois publica.
+#      Function "publicar") -> primeiro lê os produtos e os textos do
+#      Supabase (tools/ler-supabase.js), gera as páginas
+#      (tools/gerar-paginas.js; as páginas de produtos apagados ou escondidos
+#      saem), guarda o commit no main, e só depois publica.
 #
 # Porquê assim: um commit feito por um Action com o GITHUB_TOKEN não faz o
 # GitHub Pages atualizar quando o site é publicado "a partir do branch". Por
@@ -46,7 +47,7 @@ concurrency:
 
 jobs:
   gerar:
-    name: Ler produtos do Supabase e gerar páginas
+    name: Ler o backoffice do Supabase e gerar páginas
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -61,11 +62,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Ler produtos do Supabase
+      - name: Ler produtos e textos do Supabase
         run: node tools/ler-supabase.js
 
       - name: Gerar páginas
-        run: node tools/gerar-paginas.js
+        run: node tools/gerar-paginas.js --apagar-paginas-antigas
 
       - name: Guardar no main
         env:
@@ -74,12 +75,12 @@ jobs:
           if ! [[ "$PEDIDO" =~ ^[0-9]{1,12}$ ]]; then PEDIDO=""; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- '*.html' sitemap.xml js/data/products.js assets/art
+          git add -A -- '*.html' sitemap.xml js/data/products.js js/data/content.js assets/art
           if git diff --cached --quiet; then
-            echo "Sem alterações nos produtos: nada a guardar."
+            echo "Sem alterações: nada a guardar."
             exit 0
           fi
-          git commit -m "Publicar: produtos do backoffice${PEDIDO:+ (pedido $PEDIDO)}"
+          git commit -m "Publicar: alterações do backoffice${PEDIDO:+ (pedido $PEDIDO)}"
           git push origin HEAD:main
 
   empacotar:

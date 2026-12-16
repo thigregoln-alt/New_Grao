@@ -6,8 +6,7 @@ Página de administração do site. Plano completo (todas as fases): doc do proj
 - **Fase 1:** entrada segura + painel com resumo.
 - **Fase 2a:** produtos no Supabase + secção Produtos no painel (ver, pesquisar, editar, criar, esconder).
 - **Fase 2b:** botão **Publicar no site** + **fotos dos produtos (máximo 5 por produto)**.
-
-**A seguir:** avaliações, encomendas e textos do site.
+- **Fase 3 (16/12/2026):** apagar e repor produtos, categorias, avaliações, encomendas, textos do site e histórico. Ver "Fase 3" mais abaixo.
 
 ## Como funciona a entrada
 
@@ -23,6 +22,7 @@ Página de administração do site. Plano completo (todas as fases): doc do proj
 | `admin.html`, `css/admin.css`, `js/admin/entrada.js` | GitHub | Sim. Só o ecrã de entrada |
 | `admin-privado/painel.js`, `admin-privado/painel.css` | Bucket `admin` no Supabase (cópia local em `admin-privado/`, que está no `.gitignore`) | **Não** |
 | `tools/supabase-admin.sql` | GitHub | Sim (o SQL não tem segredos) |
+| `tools/supabase-apagar.sql`, `supabase-categorias.sql`, `supabase-textos.sql`, `supabase-gestao.sql` | GitHub | Sim (fase 3) |
 
 `admin.html` **não** é gerada por `tools/gerar-paginas.js` (o gerador ignora-a). Edita-se à mão.
 
@@ -148,9 +148,30 @@ Botão **"Publicar no site"** no topo do backoffice. Ao lado mostra "Há altera�
 
 **Quando o token expirar,** o botão diz "O GitHub não aceitou o pedido". Basta criar um token novo (passo 3) e substituir o segredo (passo 4).
 
+## Fase 3: o resto do backoffice
+
+SQL aplicado no Supabase a 16/12/2026, por esta ordem: `supabase-produtos.sql` (só a tabela `privado.produtos_apagados` e o `admin_produto_guardar` novo), `supabase-apagar.sql`, `supabase-categorias.sql`, `supabase-textos.sql`, `supabase-gestao.sql`. Todos podem correr-se outra vez.
+
+| Secção | O que faz | Precisa de "Publicar"? |
+|---|---|---|
+| **Produtos → Apagar** | No fim da ficha do produto. Apaga o produto, as fotos e as avaliações. Fica uma cópia (sem fotos) em **Produtos apagados**, de onde se pode **Repor** (volta escondido). O código do produto nunca é dado a outro produto novo. Na publicação seguinte a página `produto-<slug>.html` sai do site. | Sim |
+| **Categorias** | Mudar o nome e o texto curto, mudar a ordem (↑ ↓), esconder. Esconder uma categoria esconde todos os produtos dela. Fica sempre pelo menos uma visível. **Criar ou apagar categorias continua a ser no código** (cada uma tem desenho em `assets/categorias/` e ícone em `js/data/categoryArt.js`). | Sim |
+| **Encomendas** | Só as de clientes **com conta** (as únicas que o site grava). Estado (nova → paga → em produção → enviada → concluída, ou cancelada) e nota interna, que o cliente não vê (`privado.encomendas_gestao`). Compara os preços com o catálogo e avisa se não baterem certo. | Não |
+| **Avaliações** | Aprovar, rejeitar, responder, "compra verificada", apagar. Diz se o número de encomenda indicado existe nas encomendas com conta. | Não (o site lê ao vivo) |
+| **Textos do site** | Contactos e pagamento (WhatsApp, e-mail, Instagram, MB WAY, NIB…), dados legais (nome, NIF com verificação, morada, IVA) e envios (textos, preço, portes grátis). Ficam em `public.conteudo`. Ao publicar, `tools/ler-supabase.js` escreve-os em `js/data/content.js` e troca o e-mail e o telefone antigos nos textos legais. Os textos longos (Privacidade, Termos, Trocas) continuam no código. | Sim |
+| **Histórico** | As últimas 300 ações no backoffice (as entradas estão no Painel). | — |
+
+O gerador (`tools/gerar-paginas.js`) passou a fazer, a partir das categorias: os botões de filtro da loja, a grelha "As nossas categorias" da página inicial e o "Nove categorias" da loja. Com `--apagar-paginas-antigas` (o workflow usa-a) apaga as páginas e os desenhos de produtos que já não estão no catálogo. Sem a opção só avisa, como antes.
+
+**Privacidade:** a política passou a dizer que o ateliê vê as encomendas das contas e pode anotar o estado e notas (`PRIVACY_CONTAS` em `js/data/content.js`, atualizada a 16/12/2026).
+
+**Encomendas de quem compra sem conta** continuam a não ser gravadas (só WhatsApp/e-mail). Para as ver no backoffice era preciso gravá-las e mudar a Política de Privacidade. Fica por decidir.
+
 ## Mudar o painel
 
 Editar `admin-privado/painel.js` ou `painel.css` → Supabase → Storage → `admin` → apagar o antigo e enviar o novo (ou "Replace"). Não é preciso push. Entrar de novo para ver.
+
+O bucket tem a versão compacta (sem comentários), feita com `npx esbuild painel.js --minify --charset=utf8 --legal-comments=none > painel.min.js` (e o mesmo para o CSS) e enviada com o nome `painel.js` / `painel.css`. A versão com comentários fica só em `admin-privado/`. Também se pode enviar a versão com comentários: funciona igual.
 
 O painel usa funções que estão no `js/admin/entrada.js` (público). Se o painel novo precisar de uma função nova da entrada, primeiro faz-se push da entrada e só depois se envia o painel. Se a entrada for antiga, o painel mostra "Recarregue a página" em vez de partir.
 

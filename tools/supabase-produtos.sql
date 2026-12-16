@@ -7,7 +7,8 @@
 --   É isso que tools/ler-supabase.js usa para escrever js/data/products.js.
 -- - Só o admin (e_admin(): privado.admins + 2.º fator) cria e altera,
 --   e só pelas funções admin_* (validam tudo e guardam o registo).
--- - Não há apagar: um produto sai do site com visivel = false.
+-- - Esconder: visivel = false. Apagar: tools/supabase-apagar.sql (fica
+--   uma cópia em privado.produtos_apagados, para repor).
 -- - id e slug não mudam depois de criados (o link da página partia).
 -- - Os textos não podem ter < > $ nem caracteres de controlo: vão parar
 --   ao HTML e ao JSON-LD das páginas, e o $ estraga o .replace() do gerador.
@@ -55,6 +56,20 @@ create table if not exists public.produtos (
   atualizado_em timestamptz not null default now()
 );
 create index if not exists produtos_categoria on public.produtos (categoria, ordem);
+
+-- Cópia dos produtos apagados no backoffice (para repor). Está aqui, e não
+-- em supabase-apagar.sql, porque admin_produto_guardar também a lê: um
+-- código de produto apagado nunca volta a ser dado a um produto novo.
+create table if not exists privado.produtos_apagados (
+  id          text primary key,
+  slug        text not null,
+  nome        text not null,
+  dados       jsonb not null,
+  apagado_por uuid references auth.users(id) on delete set null,
+  apagado_em  timestamptz not null default now()
+);
+alter table privado.produtos_apagados enable row level security;
+revoke all on privado.produtos_apagados from public, anon, authenticated;
 
 
 -- 4. Leitura pública: só o que está visível --------------------------------
@@ -176,9 +191,14 @@ begin
       raise exception 'Já existe um produto com o endereço "%". Mude o nome ou o endereço.', v_slug;
     end if;
     perform pg_advisory_xact_lock(hashtext('produtos_novo_id'));
-    select v_prefixo || '-' || lpad((coalesce(max(substring(p.id from '-([0-9]+)$')::int), 0) + 1)::text, 2, '0')
+    -- conta também os apagados (privado.produtos_apagados): um código nunca
+    -- volta a ser usado, porque carrinhos e encomendas antigas apontam para ele
+    select v_prefixo || '-' || lpad((coalesce(max(substring(x.id from '-([0-9]+)$')::int), 0) + 1)::text, 2, '0')
       into v_id
-      from public.produtos p where p.id like v_prefixo || '-%';
+      from (select p.id from public.produtos p
+            union all
+            select a.id from privado.produtos_apagados a) x
+      where x.id like v_prefixo || '-%';
     insert into public.produtos (id, slug, categoria, nome, preco, descricao, texto_longo, stock, tags, visivel, ordem)
     values (v_id, v_slug, v_categoria, v_nome, v_preco, v_descricao, v_longo, v_stock, v_tags, v_visivel,
             coalesce((select max(p.ordem) + 10 from public.produtos p), 0))

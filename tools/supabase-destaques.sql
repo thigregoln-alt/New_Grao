@@ -71,6 +71,74 @@ alter table privado.visualizacoes_vistas enable row level security;
 revoke all on privado.segredo, privado.visualizacoes_vistas from public, anon, authenticated;
 
 -- --------------------------------------------------------------------------
+-- 2b. ligacao_do_site(): o pedido veio mesmo de uma pessoa no site?
+--     Usada por registar_visualizacao() e por registar_pagina()
+--     (supabase-estatisticas.sql) para os números não terem visitas falsas.
+--     Devolve o endereço da ligação (IPv6 reduzido à rede /64, porque os
+--     telemóveis mudam a parte final do IPv6 a toda a hora e cada mudança
+--     contava como pessoa nova) ou null quando o pedido NÃO deve contar:
+--       - não veio de uma página do site (cabeçalho Origin, ou Referer se
+--         faltar). Um browser manda-os sempre; scripts (curl, Python…)
+--         normalmente não;
+--       - o "user-agent" não é de um browser ou é de um robô;
+--       - não há IP.
+--     O Origin, o Referer e o user-agent só são lidos aqui: nunca são guardados.
+--     Não trava quem falsifica os cabeçalhos de propósito — para isso
+--     continuam os limites por ligação em cada função.
+-- --------------------------------------------------------------------------
+create or replace function privado.ligacao_do_site()
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  cabecalhos  json;
+  vindo_de    text;
+  agente      text;
+  ip          text;
+  endereco    inet;
+begin
+  cabecalhos := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+
+  -- Origin (ou, se faltar, o início do Referer: o browser manda
+  -- "https://graodemostardaegc.com/" por causa da política de referrer)
+  vindo_de := lower(coalesce(nullif(cabecalhos->>'origin', ''),
+                             substring(cabecalhos->>'referer' from '^(https?://[^/]+)'), ''));
+  if vindo_de not in (
+       'https://graodemostardaegc.com',
+       'https://www.graodemostardaegc.com',
+       'https://thigregoln-alt.github.io') then
+    return null;
+  end if;
+
+  agente := coalesce(cabecalhos->>'user-agent', '');
+  if char_length(agente) < 20 or char_length(agente) > 512
+     or agente !~* '^mozilla/'
+     or agente ~* '(bot|crawl|spider|slurp|headless|lighthouse|preview|python|curl|wget|httpie|postman|insomnia|java/|go-http|axios|\mnode\M|undici|okhttp|libwww|scrapy|phantom|selenium|playwright|puppeteer)' then
+    return null;
+  end if;
+
+  ip := nullif(btrim(coalesce(
+          cabecalhos->>'cf-connecting-ip',
+          cabecalhos->>'x-real-ip',
+          split_part(cabecalhos->>'x-forwarded-for', ',', 1))), '');
+  if ip is null then return null; end if;
+  begin
+    endereco := ip::inet;
+  exception when others then
+    return null;
+  end;
+  if family(endereco) = 6 then
+    endereco := network(set_masklen(endereco, 64));
+  end if;
+  return host(endereco);
+end;
+$$;
+revoke all on function privado.ligacao_do_site() from public, anon, authenticated;
+
+-- --------------------------------------------------------------------------
 -- 3. Registar uma visita: POST /rest/v1/rpc/registar_visualizacao
 --    com o corpo {"produto": "bib-01"}. Não devolve nada.
 --    "security definer": o público não tem acesso às tabelas, por isso a
@@ -86,7 +154,7 @@ declare
   -- limite (mudar aqui)
   max_produtos_por_dia  constant int := 60;
 
-  cabecalhos   json;
+  hoje         date := (now() at time zone 'Europe/Lisbon')::date;   -- o dia em Portugal
   ip           text;
   esta_origem  text;
   novas        int;
@@ -94,14 +162,14 @@ begin
   if produto is null or produto !~ '^[a-z0-9]{2,5}-[0-9]{2}$' then
     return;
   end if;
+  -- só produtos que existem
+  if not exists (select 1 from public.produtos p where p.id = produto) then
+    return;
+  end if;
 
-  -- IP de quem fez o pedido (o mesmo método das avaliações). Sem IP não
-  -- se conta nada, porque não há forma de travar repetições.
-  cabecalhos := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
-  ip := nullif(btrim(coalesce(
-          cabecalhos->>'cf-connecting-ip',
-          cabecalhos->>'x-real-ip',
-          split_part(cabecalhos->>'x-forwarded-for', ',', 1))), '');
+  -- só pedidos feitos de uma página do site, por um browser (ver 2b).
+  -- Sem IP não se conta nada, porque não há forma de travar repetições.
+  ip := privado.ligacao_do_site();
   if ip is null then
     return;
   end if;
@@ -125,11 +193,11 @@ begin
   end if;
 
   insert into public.visualizacoes as v (produto_id, dia, visitas)
-    values (produto, current_date, 1)
+    values (produto, hoje, 1)
     on conflict (produto_id, dia) do update set visitas = v.visitas + 1;
 
   -- os totais com mais de 30 dias já não contam para nada
-  delete from public.visualizacoes where dia < current_date - 30;
+  delete from public.visualizacoes where dia < hoje - 30;
 end;
 $$;
 
@@ -146,7 +214,7 @@ grant execute on function public.registar_visualizacao(text) to anon, authentica
 create or replace view public.produtos_mais_vistos as
   select produto_id, sum(visitas)::int as visitas
   from public.visualizacoes
-  where dia >= current_date - 30
+  where dia >= (now() at time zone 'Europe/Lisbon')::date - 30
   group by produto_id
   having sum(visitas) >= 5
   order by sum(visitas) desc, produto_id

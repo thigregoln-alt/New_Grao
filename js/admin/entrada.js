@@ -508,6 +508,9 @@
 
     rpc('admin_registar_entrada').then(function (r) {
       if (r.erro) { sair(r.erro); return null; }
+      // este aparelho é de quem gere o site: as visitas dele deixam de contar
+      // nas Estatísticas e nos Destaques (lido em js/state/destaques.js)
+      try { window.localStorage.setItem('gdm:nao_contar', 'true'); } catch (e) { /* sem localStorage: conta na mesma */ }
       return Promise.all([linkAssinado('painel.css'), linkAssinado('painel.js')]);
     }).then(function (links) {
       if (!links) return;

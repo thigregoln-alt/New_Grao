@@ -111,6 +111,10 @@ pré-renderizado nas próprias páginas.
 
 ## 2b. `tools/gerar-paginas.js` — manter as páginas em sincronia com o catálogo
 
+**Desde 16/12/2026 os produtos vêm do backoffice** (Supabase, ver `docs/BACKOFFICE.md`):
+`node tools/ler-supabase.js` escreve `js/data/products.js` a partir do Supabase e só
+depois se corre o gerador. Não editar os produtos à mão em `products.js`.
+
 Como o conteúdo dos produtos está pré-renderizado, mudar um preço ou texto
 em `js/data/products.js` não muda sozinho o HTML. O script
 `tools/gerar-paginas.js` (Node puro — `fs`, `path`, `vm`; corre com

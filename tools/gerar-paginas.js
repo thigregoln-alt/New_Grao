@@ -954,7 +954,7 @@ function contactMain() {
         '</div><div class="contact-v5__submit"><button class="btn btn--outline" type="submit">Enviar mensagem</button><p class="contact-v5__microcopy">A mensagem abre o seu programa de e-mail já preenchido.</p></div>' +
         '<p role="status" class="newsletter-status"></p></form></div>' +
       '<aside class="contact-v5__info"><div class="contact-v5__brand"><span class="contact-v5__brand-logo">' + logoPicture('190px', ' alt="Grão de Mostarda" width="666" height="375" loading="lazy"') + '</span><small>Atendimento personalizado · normalmente em menos de 24 horas úteis</small></div>' +
-        '<blockquote class="contact-v5__verse">' + escText('"' + BRAND.verse.slice(0, 108) + '…"') + '<cite>' + escText(BRAND.verseRef) + '</cite></blockquote>' +
+        '<blockquote class="contact-v5__verse">' + escText('"' + BRAND.verse + '"') + '<cite>' + escText(BRAND.verseRef) + '</cite></blockquote>' +
         '<div class="contact-v5__methods">' +
           method('01', 'WhatsApp', '<a href="' + wa + '" target="_blank" rel="noopener">' + escText(BRAND.whatsappDisplay) + '</a>') +
           method('02', 'E-mail', '<a href="' + escAttr('mailto:' + BRAND.email) + '">' + escText(BRAND.email) + '</a>') +

@@ -24,7 +24,7 @@
     nib: '0033 0000 4555 0970 2080 5',
     bank: 'Banco Millennium',
     accountHolder: 'Margie Macedo',
-    verse: 'Se tiverdes fé do tamanho de um grão de mostarda, direis a esta amoreira: desarraiga-te e planta-te no mar; e ela vos obedecerá.',
+    verse: 'Se tiverdes fé do tamanho de um grão de mostarda, direis a esta amoreira: desarraiga-te e planta-te no mar; e ela vos obedecerá..',
     verseRef: 'Lucas 17:6 · Mateus 17:20',
     siteUrl: 'https://graodemostardaegc.com',
     defaultDescription: 'Ateliê português de artesanato cristão: Bíblias, canecas, t-shirts, decoração, cadernos e mais. Feito à mão, um de cada vez — pagamento combinado por WhatsApp.',

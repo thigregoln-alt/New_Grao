@@ -9,9 +9,10 @@
 # - Usa só o endereço e a chave PÚBLICA (a mesma que já está no site, em
 #   js/data/reviewsConfig.js). Não há segredos aqui.
 # - O GitHub desliga as tarefas agendadas de repositórios sem commits durante
-#   60 dias. Cada "Publicar no site" faz um commit, por isso isto só acontece
-#   se o site ficar 2 meses sem nenhuma mudança. Se acontecer, aparece um
-#   aviso no separador Actions com um botão para voltar a ligar.
+#   60 dias. Para isso nunca acontecer, o job "commit" (no fim) faz um commit
+#   vazio quando o último commit do main tem 55 dias ou mais. Como corre de
+#   3 em 3 dias, o commit sai sempre antes dos 60 dias. Não muda nenhum
+#   ficheiro e não volta a publicar o site.
 # - Se o pedido falhar (ex.: o projeto já foi pausado), o workflow fica
 #   vermelho e o GitHub manda e-mail ao dono do repositório. Nesse caso:
 #   supabase.com/dashboard → projeto → "Restore project".
@@ -50,3 +51,28 @@ jobs:
           done
           echo "O Supabase não respondeu. Se estiver pausado: supabase.com/dashboard -> Restore project."
           exit 1
+
+  # Commit vazio para o GitHub não desligar este workflow (60 dias sem commits).
+  commit:
+    name: Commit para não desligar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+      - name: Commit vazio se o último tiver 55 dias ou mais
+        run: |
+          ultimo=$(git log -1 --format=%ct)
+          dias=$(( ( $(date +%s) - ultimo ) / 86400 ))
+          echo "Último commit há $dias dias."
+          if [ "$dias" -lt 55 ]; then
+            echo "Ainda não é preciso."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Manter o GitHub Actions ligado ($dias dias sem commits)"
+          git push origin HEAD:main

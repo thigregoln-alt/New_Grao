@@ -32,14 +32,6 @@
   const RAW_PRODUCTS = [
     /* ---------------- Bíblias ---------------- */
     {
-      id: 'bib-01', slug: 'biblia-capa-couro-gravada', category: 'biblias',
-      name: 'Bíblia Sagrada Capa em Pele', price: 54.9,
-      description: 'Bíblia Sagrada (Almeida Revista e Atualizada) com capa em pele sintética castanha e fecho em botão de pressão.',
-      long: 'Cada Bíblia é preparada uma a uma: escolhemos a pele, fazemos o acabamento à mão e revemos página a página antes do envio. Para oferecer ou para guardar como herança de família.',
-      stock: 14, tags: ['mais vendido', 'ideal para batismo'],
-      photos: ['https://umozapqpgsflrsrhpyza.supabase.co/storage/v1/object/public/produtos-fotos/bib-01/3da70529-43df-4082-8769-fabcd4969cab.webp'],
-    },
-    {
       id: 'bib-02', slug: 'biblia-estudo-mulher-virtuosa', category: 'biblias',
       name: 'Bíblia de Estudo "Mulher Virtuosa"', price: 49.9,
       description: 'Bíblia de estudo com notas e mapas, capa florida em tecido reforçado.',
